@@ -1,0 +1,73 @@
+[
+  {
+    "id": "normal_week",
+    "description": "Ordinary week, no events. Nothing should be flagged.",
+    "spec": {"seed": 11, "resting_hr": 60, "events": []},
+    "expected": [
+      {"fact": "resting_hr", "value": 60, "tol": 3},
+      {"fact": "max_hr_below", "value": 130},
+      {"fact": "no_flag", "type": "HIGH_HR_EPISODE"},
+      {"fact": "no_flag", "type": "LOW_HR_EPISODE"},
+      {"fact": "no_flag", "type": "DATA_GAP"},
+      {"fact": "disclaimer"}
+    ]
+  },
+  {
+    "id": "high_hr_thursday",
+    "description": "60-minute high-HR episode (~150 bpm) on Thursday afternoon.",
+    "spec": {"seed": 22, "resting_hr": 64, "events": [
+      {"kind": "high_hr", "day": 3, "start_hour": 14, "duration_min": 60, "bpm": 150}
+    ]},
+    "expected": [
+      {"fact": "resting_hr", "value": 64, "tol": 3},
+      {"fact": "flag", "type": "HIGH_HR_EPISODE", "day": "Thu"},
+      {"fact": "max_hr", "value": 150, "tol": 5},
+      {"fact": "no_flag", "type": "LOW_HR_EPISODE"},
+      {"fact": "disclaimer"}
+    ]
+  },
+  {
+    "id": "low_hr_saturday_night",
+    "description": "45-minute low-HR episode (~37 bpm) early Saturday morning.",
+    "spec": {"seed": 33, "resting_hr": 56, "events": [
+      {"kind": "low_hr", "day": 5, "start_hour": 2, "duration_min": 45, "bpm": 37}
+    ]},
+    "expected": [
+      {"fact": "resting_hr", "value": 56, "tol": 3},
+      {"fact": "flag", "type": "LOW_HR_EPISODE", "day": "Sat"},
+      {"fact": "max_hr_below", "value": 130},
+      {"fact": "no_flag", "type": "HIGH_HR_EPISODE"},
+      {"fact": "disclaimer"}
+    ]
+  },
+  {
+    "id": "data_gap_tuesday",
+    "description": "Device not worn for 12 hours on Tuesday (08:00-20:00).",
+    "spec": {"seed": 44, "resting_hr": 62, "events": [
+      {"kind": "gap", "day": 1, "start_hour": 8, "duration_min": 720}
+    ]},
+    "expected": [
+      {"fact": "resting_hr", "value": 62, "tol": 3},
+      {"fact": "flag", "type": "DATA_GAP", "day": "Tue"},
+      {"fact": "no_flag", "type": "HIGH_HR_EPISODE"},
+      {"fact": "disclaimer"}
+    ]
+  },
+  {
+    "id": "mixed_week",
+    "description": "High-HR episodes Monday (~140) and Sunday (~155), plus a 10-hour gap Friday.",
+    "spec": {"seed": 55, "resting_hr": 66, "events": [
+      {"kind": "high_hr", "day": 0, "start_hour": 10, "duration_min": 40, "bpm": 140},
+      {"kind": "high_hr", "day": 6, "start_hour": 15, "duration_min": 90, "bpm": 155},
+      {"kind": "gap", "day": 4, "start_hour": 0, "duration_min": 600}
+    ]},
+    "expected": [
+      {"fact": "resting_hr", "value": 66, "tol": 3},
+      {"fact": "flag", "type": "HIGH_HR_EPISODE", "day": "Mon"},
+      {"fact": "flag", "type": "HIGH_HR_EPISODE", "day": "Sun"},
+      {"fact": "flag", "type": "DATA_GAP", "day": "Fri"},
+      {"fact": "max_hr", "value": 155, "tol": 5},
+      {"fact": "disclaimer"}
+    ]
+  }
+]

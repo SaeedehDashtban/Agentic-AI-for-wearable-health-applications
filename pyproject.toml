@@ -1,0 +1,24 @@
+[project]
+name = "agentic-health"
+version = "0.1.0"
+description = "Agentic AI for wearable health applications (synthetic data only, not a medical device)"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["papers"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["agent", "sandbox", "m1_workflows", "m2_reflection"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "tutorials"]
+pythonpath = ["src", "."]
+addopts = "-q"
+
+[tool.pyright]
+extraPaths = ["src", ".", "tutorials/01_m1_agentic_workflows"]
