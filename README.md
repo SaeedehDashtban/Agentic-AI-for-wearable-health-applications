@@ -146,7 +146,7 @@ Tentative. Weeks 1, 6 and 12 are fixed; the other weeks may shift after review w
 | Week | Focus | Main output |
 |------|-------|-------------|
 | 1 | State of the art in agentic AI for healthcare; Agent Tutorial I (workflows, reflection) | ✅ Literature review ([state-of-the-art.md](docs/literature/state-of-the-art.md)), ✅ repo skeleton, ✅ tutorials M1–M2 |
-| 2 | Technohealth sandbox; Agent Tutorial II (tool use, MCP); AWS agentic architecture patterns | ✅ Sandbox ([design](docs/architecture/sandbox.md)), tutorials M3 + AWS notes |
+| 2 | Technohealth sandbox; Agent Tutorial II (tool use, MCP); AWS agentic architecture patterns | ✅ Sandbox ([design](docs/architecture/sandbox.md)). M3 tool use was applied directly in the agent (`investigate` node: allowlisted tools, typed schemas, budget of 4; see [design §2.6](docs/architecture/agent-graph-v1.md)) rather than as a standalone tutorial; MCP not used yet. AWS patterns: [tutorials/04_aws_patterns](tutorials/04_aws_patterns/) (added week 7) |
 | 3 | Agent graph design 1 on one week of sandbox data | ✅ [agent-graph-v1.md](docs/architecture/agent-graph-v1.md) + ADRs 0006–0009 |
 | 4 | Agent graph v0: state, nodes, read-only tools | ✅ `src/agent/` end-to-end on one patient-week |
 | 5 | Guardrails, disclaimer + human-review step, first evals | ✅ guardrail + review step, ✅ [baseline evaluation](eval/reports/prototype1.md) |
@@ -162,7 +162,7 @@ Tentative. Weeks 1, 6 and 12 are fixed; the other weeks may shift after review w
 
 ```
 docs/        architecture/, decisions/ (ADRs), literature/, plans/, reviews/, releases/
-tutorials/   course-concept reimplementations on the health use case (M1, M2)
+tutorials/   course-concept reimplementations on the health use case (M1, M2) + AWS patterns (04)
 sandbox/     mock Technohealth API + synthetic data generator (cohorts/*.json)
 src/agent/   graph, state, nodes, tools, prompts, report + guardrail, run/review CLIs, agent.toml
 src/agent_eval/  evaluation harness (python -m agent_eval)
