@@ -22,22 +22,23 @@ def minutes_between(start: datetime, end: datetime) -> int:
     return int((end - start) / MINUTE)
 
 
-def runs(minutes: Iterable[datetime]) -> list[tuple[datetime, datetime, int]]:
-    """Group sorted minute timestamps into runs of consecutive minutes.
-    Returns (first_minute, end_exclusive, n_minutes)."""
+def runs(minutes: Iterable[datetime], max_gap_minutes: int = 0
+         ) -> list[tuple[datetime, datetime, int]]:
+    """Group sorted minute timestamps into runs. Consecutive minutes always join; with
+    ``max_gap_minutes`` > 0, a run also bridges up to that many missing minutes (short dips below
+    a threshold, review finding C1). Returns (first_minute, end_exclusive, span_minutes); a run
+    starts and ends on a present minute."""
     out: list[tuple[datetime, datetime, int]] = []
     start = prev = None
-    n = 0
+    step = MINUTE * (1 + max_gap_minutes)
     for ts in minutes:
-        if prev is not None and ts - prev == MINUTE:
-            n += 1
-        else:
+        if prev is None or ts - prev > step:
             if start is not None:
-                out.append((start, prev + MINUTE, n))
-            start, n = ts, 1
+                out.append((start, prev + MINUTE, minutes_between(start, prev + MINUTE)))
+            start = ts
         prev = ts
     if start is not None:
-        out.append((start, prev + MINUTE, n))
+        out.append((start, prev + MINUTE, minutes_between(start, prev + MINUTE)))
     return out
 
 

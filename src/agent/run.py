@@ -8,8 +8,9 @@ Week: ISO week (2026-W10 = Mon 2 Mar .. Sun 8 Mar 2026, UTC).
 Output (per run): <out>/<run_id>/report.json, report.md, run_summary.json and
 trace/{audit.jsonl, llm_calls.jsonl, state.json}. On failure no report is written, but the trace
 and run_summary.json are, and the exit code is 2.
-Graceful failure: API down -> clean failure with a hint; LLM down or missing key -> the run
-continues with the deterministic template narrative (exit 0, with a warning).
+Graceful failure: API down -> clean failure with a hint (exit 2); LLM down or missing key -> the
+run continues with the deterministic template narrative (exit 0, with a warning); a bug inside a
+node -> the run stops cleanly, trace and summary saved, traceback in the audit log (exit 3).
 """
 
 from __future__ import annotations
@@ -141,6 +142,10 @@ def main(argv: list[str] | None = None) -> int:
     print(json.dumps(summary, indent=2))
     if state.status.value == "failed":
         print("\nRun FAILED: " + "; ".join(state.errors), file=sys.stderr)
+        if any(": crashed (" in e for e in state.errors):  # a bug, not bad input (review C3)
+            print("This is a bug in the agent; the traceback is in trace/audit.jsonl "
+                  "(event node_crashed).", file=sys.stderr)
+            return 3
         if any("profile unavailable" in e for e in state.errors) and not args.local:
             print(f"hint: is the sandbox API running at {client.http.base_url}? "
                   f"(docker compose up -d) or use --local data/synthetic/default",

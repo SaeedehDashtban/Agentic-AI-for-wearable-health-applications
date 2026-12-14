@@ -42,7 +42,13 @@ def finalize(run_dir: Path, decision: str, reviewer: str, edits: dict | None = N
                             edited_narrative=edits, comments=comments)  # validates reviewer name
     if decision == "accepted_with_edits" and not edits:
         raise ReviewError("accepted_with_edits needs --edits")
+    if edits and decision != "accepted_with_edits":  # review C5: the record must say so
+        raise ReviewError("edits given: use --decision accepted_with_edits")
     report = json.loads(report_path.read_text())
+    checked = json.loads(json.dumps(state.report, default=str))
+    if report != checked:  # review C2: sign only the report the guardrail passed
+        raise ReviewError("report.json differs from the guardrail-checked report in "
+                          "trace/state.json; do not edit report.json, pass changes with --edits")
     warnings: list[str] = []
     if edits:
         report = apply_narrative(report, edits)

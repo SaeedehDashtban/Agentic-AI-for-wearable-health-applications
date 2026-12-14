@@ -230,4 +230,6 @@ logs/
 # Agent run outputs (local, synthetic; may contain raw sandbox data in saved states)
 outputs/
 # Agent reports (synthetic; regenerate with python -m agent.run)
-reports/
+/reports/
+# Evaluation run artefacts (regenerate with python -m agent_eval)
+eval/runs/

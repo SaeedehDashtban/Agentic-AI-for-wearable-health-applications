@@ -20,6 +20,7 @@ from __future__ import annotations
 import hashlib
 import json
 import time
+import traceback
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -205,7 +206,17 @@ def run_week(state: AgentState, ctx: RunContext, until: str | None = None) -> Ag
     target = resolve(until).name if until else None
 
     def step(name: str, st: AgentState) -> AgentState:
-        st = run_node(resolve(name), st, ctx)
+        try:
+            st = run_node(resolve(name), st, ctx)
+        except NodeContractError:
+            raise  # a wiring bug: surface it in tests
+        except Exception as exc:  # review C3: a crash ends the run cleanly, with a trace
+            ctx.audit.write("node_crashed", node=name, error=f"{type(exc).__name__}: {exc}"[:300],
+                            traceback=traceback.format_exc()[-3000:])
+            raise _Stop(st.model_copy(update={
+                "status": RunStatus.FAILED,
+                "errors": [*st.errors, f"{name}: crashed ({type(exc).__name__}: {exc})"]})) \
+                from exc
         if st.status == RunStatus.FAILED or name == target:
             raise _Stop(st)
         return st

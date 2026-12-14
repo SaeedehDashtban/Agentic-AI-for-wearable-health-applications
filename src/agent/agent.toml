@@ -46,6 +46,7 @@ min_night_coverage_pct = 80
 high_hr_bpm = 130
 low_hr_bpm = 40
 min_run_minutes = 30
+max_dip_minutes = 2                    # a run survives dips of <= 2 min past the threshold (review C1)
 
 [rules.activity]
 bout_steps_per_min = 100               # high-activity bout

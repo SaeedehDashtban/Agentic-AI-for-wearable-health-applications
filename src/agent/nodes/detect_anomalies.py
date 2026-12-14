@@ -50,20 +50,26 @@ def detect(state: AgentState, ctx: RunContext) -> tuple[list[dict], list[dict]]:
             cov = 100 * e["n_samples"] / e["duration_min"]
             steps = e["steps_per_min_mean"]
             refs = e["evidence_refs"]
+            past = e.get("minutes_past_threshold", e["n_samples"])
+            side = (f"at or above {_n(rules.cardio.high_hr_bpm)}" if e["kind"] == "hr_high_run"
+                    else f"below {_n(rules.cardio.low_hr_bpm)}")
+            dips = (f" {past} of {e['n_samples']} minutes {side} bpm; dips of at most "
+                    f"{e['max_dip_minutes']} minutes are bridged." if past < e["n_samples"] else "")
             hr_ev = Evidence(tool_call_id=refs[0], statement=(
                 f"{e['n_samples']} one-minute heart-rate samples, mean {_n(e['hr_mean'])} bpm, "
                 + (f"max {_n(e['hr_max'])} bpm." if "hr_max" in e
-                   else f"min {_n(e['hr_min'])} bpm.")),
+                   else f"min {_n(e['hr_min'])} bpm.") + dips),
                 values={"n_samples": e["n_samples"], "hr_mean_bpm": e["hr_mean"],
                         **({"hr_max_bpm": e["hr_max"]} if "hr_max" in e
                            else {"hr_min_bpm": e["hr_min"]}),
-                        "duration_min": e["duration_min"]})
+                        "duration_min": e["duration_min"], "minutes_past_threshold": past,
+                        "max_dip_minutes": e.get("max_dip_minutes", 0)})
             if e["kind"] == "hr_low_run":
                 found.append(dict(
                     type="LOW_HR_EPISODE", severity="review", start=e["start_utc"],
                     end=e["end_utc"], rule_id="R-HR-LOW-01",
                     description=(f"Heart rate below {rules.cardio.low_hr_bpm:g} bpm for "
-                                 f"{e['duration_min']} consecutive minutes."),
+                                 f"{e['duration_min']} minutes."),
                     confidence=_confidence(cov, det.min_window_coverage_pct),
                     evidence=[hr_ev, Evidence(tool_call_id=refs[0],
                               statement=f"Threshold: below {rules.cardio.low_hr_bpm:g} bpm for "
@@ -78,7 +84,7 @@ def detect(state: AgentState, ctx: RunContext) -> tuple[list[dict], list[dict]]:
                     type="HIGH_HR_AT_REST", severity="urgent-review", start=e["start_utc"],
                     end=e["end_utc"], rule_id="R-HR-REST-01",
                     description=(f"Heart rate at or above {rules.cardio.high_hr_bpm:g} bpm for "
-                                 f"{e['duration_min']} consecutive minutes while at rest."),
+                                 f"{e['duration_min']} minutes while at rest."),
                     confidence=_confidence(min(cov, e["steps_coverage_pct"]),
                                            det.min_window_coverage_pct),
                     evidence=[hr_ev, Evidence(
@@ -98,7 +104,7 @@ def detect(state: AgentState, ctx: RunContext) -> tuple[list[dict], list[dict]]:
                     type="HIGH_HR_AT_REST", severity="urgent-review", start=e["start_utc"],
                     end=e["end_utc"], rule_id="R-HR-REST-01",
                     description=(f"Heart rate at or above {rules.cardio.high_hr_bpm:g} bpm for "
-                                 f"{e['duration_min']} consecutive minutes; activity unknown."),
+                                 f"{e['duration_min']} minutes; activity unknown."),
                     confidence="low", evidence=[hr_ev],
                     caveat="No step data in this window, so exercise cannot be ruled out."))
             else:

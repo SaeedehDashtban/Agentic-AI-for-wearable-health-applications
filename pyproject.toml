@@ -12,7 +12,7 @@ requires-python = ">=3.11"
 # Dependencies stay in requirements.txt.
 [tool.setuptools.packages.find]
 where = ["src", "."]
-include = ["agent*", "sandbox*"]
+include = ["agent*", "agent_eval*", "sandbox*"]
 
 [tool.setuptools.package-data]
 agent = ["agent.toml", "schemas/*.json", "prompts/templates/*.prompt", "prompts/templates/LOCK.json"]

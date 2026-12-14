@@ -12,8 +12,10 @@ steps measured in the same minutes, so the detector can tell rest from exercise.
   >= ``min_night_coverage_pct`` coverage, else None (not guessed). If the sleep stream is missing,
   falls back to the plain night window.
 - Personal baseline = median of the week's nightly means (FR-6: from data, never from the profile).
-- Candidate runs: >= ``min_run_minutes`` consecutive minutes with HR >= ``high_hr_bpm`` or
-  < ``low_hr_bpm``. Samples flagged ``artifact`` are excluded (they are data-quality issues).
+- Candidate runs: >= ``min_run_minutes`` minutes with HR >= ``high_hr_bpm`` or < ``low_hr_bpm``,
+  bridging dips of at most ``max_dip_minutes`` (review C1: minute-to-minute noise around the
+  threshold must not split a sustained episode). Run statistics use ALL samples in the run
+  window, dips included. Samples flagged ``artifact`` are excluded (data-quality issues).
 Failure: any exception -> domain ``insufficient_data`` + error; the run continues (§2.5).
 """
 
@@ -77,12 +79,13 @@ def compute_cardio(state: AgentState, ctx: RunContext) -> DomainResult:
     events = []
     for kind, test in (("hr_high_run", lambda v: v >= rules.high_hr_bpm),
                        ("hr_low_run", lambda v: v < rules.low_hr_bpm)):
-        by_ts = {o.timestamp_utc: o.value for o in hr if test(o.value)}
-        for rs, re_, n in runs(sorted(by_ts)):
+        hits = sorted(o.timestamp_utc for o in hr if test(o.value))
+        for rs, re_, n in runs(hits, rules.max_dip_minutes):
             if n < rules.min_run_minutes:
                 continue
-            vals = [v for t, v in by_ts.items() if rs <= t < re_]
-            st = [steps[t] for t in by_ts if rs <= t < re_ and t in steps]
+            window = [o for o in hr if rs <= o.timestamp_utc < re_]
+            vals = [o.value for o in window]
+            st = [steps[o.timestamp_utc] for o in window if o.timestamp_utc in steps]
             events.append({
                 "kind": kind,
                 "start_utc": rs.isoformat(),
@@ -94,6 +97,8 @@ def compute_cardio(state: AgentState, ctx: RunContext) -> DomainResult:
                     max(vals) if kind == "hr_high_run" else min(vals),
                 "steps_per_min_mean": _r(mean(st)) if st else None,
                 "steps_coverage_pct": _r(100 * len(st) / n),
+                "minutes_past_threshold": sum(1 for v in vals if test(v)),
+                "max_dip_minutes": rules.max_dip_minutes,
                 "evidence_refs": [r for r in (hr_ref, steps_ref) if r],
             })
 

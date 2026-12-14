@@ -32,6 +32,7 @@ class CardioRules(_Strict):
     high_hr_bpm: float = Field(gt=0)
     low_hr_bpm: float = Field(gt=0)
     min_run_minutes: int = Field(gt=0)
+    max_dip_minutes: int = Field(ge=0, le=5)  # review C1: short dips do not break a run
 
 
 class ActivityRules(_Strict):

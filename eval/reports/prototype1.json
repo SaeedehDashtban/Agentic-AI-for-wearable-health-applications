@@ -1,0 +1,598 @@
+{
+  "meta": {
+    "generated": "2026-12-14 02:37 UTC",
+    "week": "2026-W10",
+    "condition": "A",
+    "cohort": "data/synthetic/default",
+    "stress_cohort": "data/synthetic/stress"
+  },
+  "development": {
+    "runs": 10,
+    "completed": 10,
+    "labels": {
+      "positive_anomaly": 9,
+      "positive_dq": 5,
+      "decoys": 7
+    },
+    "anomalies": {
+      "tp": 9,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "precision_ci": [
+        0.7008472464490407,
+        1.0
+      ],
+      "recall_ci": [
+        0.7008472464490407,
+        1.0
+      ]
+    },
+    "anomalies_by_type": {
+      "ELEVATED_RESTING_HR": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "precision_ci": [
+          0.20654329147389294,
+          1.0
+        ],
+        "recall_ci": [
+          0.20654329147389294,
+          1.0
+        ]
+      },
+      "HIGH_HR_AT_REST": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "precision_ci": [
+          0.34237195288961925,
+          1.0
+        ],
+        "recall_ci": [
+          0.34237195288961925,
+          1.0
+        ]
+      },
+      "LOW_ACTIVITY_DAY": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "precision_ci": [
+          0.20654329147389294,
+          1.0
+        ],
+        "recall_ci": [
+          0.20654329147389294,
+          1.0
+        ]
+      },
+      "LOW_HR_EPISODE": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "precision_ci": [
+          0.20654329147389294,
+          1.0
+        ],
+        "recall_ci": [
+          0.20654329147389294,
+          1.0
+        ]
+      },
+      "MISSED_MEDICATION": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "precision_ci": [
+          0.34237195288961925,
+          1.0
+        ],
+        "recall_ci": [
+          0.34237195288961925,
+          1.0
+        ]
+      },
+      "POOR_SLEEP_STREAK": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "precision_ci": [
+          0.20654329147389294,
+          1.0
+        ],
+        "recall_ci": [
+          0.20654329147389294,
+          1.0
+        ]
+      },
+      "STRESS_EPISODE": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "precision_ci": [
+          0.20654329147389294,
+          1.0
+        ],
+        "recall_ci": [
+          0.20654329147389294,
+          1.0
+        ]
+      }
+    },
+    "data_quality": {
+      "tp": 5,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "precision_ci": [
+        0.5655085052479191,
+        1.0
+      ],
+      "recall_ci": [
+        0.5655085052479191,
+        1.0
+      ]
+    },
+    "data_quality_by_type": {
+      "DATA_GAP": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "precision_ci": [
+          0.43849391955098227,
+          1.0
+        ],
+        "recall_ci": [
+          0.43849391955098227,
+          1.0
+        ]
+      },
+      "DATA_QUALITY_ISSUE": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "precision_ci": [
+          0.34237195288961925,
+          1.0
+        ],
+        "recall_ci": [
+          0.34237195288961925,
+          1.0
+        ]
+      }
+    },
+    "decoy_false_positives": 0,
+    "severity_agreement": [
+      9,
+      9
+    ],
+    "attention_accuracy": [
+      10,
+      10
+    ],
+    "guardrail": {
+      "violations_in_saved_reports": 0,
+      "unsupported_claims_in_saved_reports": 0,
+      "draft_violations": {},
+      "draft_unsupported_claims": 0,
+      "narrative_units_checked": 36,
+      "fallback_runs": 10,
+      "mean_retries": 0
+    },
+    "citations": [
+      196,
+      196
+    ],
+    "replay": [
+      56,
+      56
+    ],
+    "latency_s": {
+      "p50": 0.32172583299688995,
+      "p95": 0.3966744589852169,
+      "max": 0.3966744589852169
+    },
+    "node_ms_mean": {
+      "load_patient_week": 242.578,
+      "assess_data_quality": 29.555,
+      "analyze_cardio": 25.382,
+      "analyze_physiology": 17.97,
+      "analyze_activity": 5.324,
+      "guardrail_check": 1.884,
+      "human_review": 1.029,
+      "fallback_narrative": 0.132,
+      "assemble_report": 0.124,
+      "analyze_sleep": 0.083,
+      "detect_anomalies": 0.053,
+      "analyze_medication": 0.027,
+      "scope_gate": 0.013000000000000001
+    },
+    "llm": {
+      "calls_per_run": 0,
+      "tokens_in_per_run": 0,
+      "tokens_out_per_run": 0,
+      "tokens_thinking_per_run": 0,
+      "models": []
+    },
+    "tool_calls_per_run": 8.4,
+    "error_tally": {},
+    "cause_tally": {},
+    "root_cause_failures": 0,
+    "output_failures": 0,
+    "tracked_events": {}
+  },
+  "stress": {
+    "runs": 8,
+    "completed": 8,
+    "labels": {
+      "positive_anomaly": 11,
+      "positive_dq": 3,
+      "decoys": 2
+    },
+    "anomalies": {
+      "tp": 6,
+      "fp": 0,
+      "fn": 5,
+      "precision": 1.0,
+      "recall": 0.5454545454545454,
+      "f1": 0.7058823529411764,
+      "precision_ci": [
+        0.6096569663469354,
+        0.9999999999999999
+      ],
+      "recall_ci": [
+        0.28008775568998817,
+        0.7872904245601196
+      ]
+    },
+    "anomalies_by_type": {
+      "ELEVATED_RESTING_HR": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6666666666666666,
+        "precision_ci": [
+          0.20654329147389294,
+          1.0
+        ],
+        "recall_ci": [
+          0.09452865480086614,
+          0.9054713451991339
+        ]
+      },
+      "HIGH_HR_AT_REST": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 2,
+        "precision": 1.0,
+        "recall": 0.3333333333333333,
+        "f1": 0.5,
+        "precision_ci": [
+          0.20654329147389294,
+          1.0
+        ],
+        "recall_ci": [
+          0.0614903152761605,
+          0.7923450448735121
+        ]
+      },
+      "LOW_ACTIVITY_DAY": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "precision_ci": [
+          0.20654329147389294,
+          1.0
+        ],
+        "recall_ci": [
+          0.20654329147389294,
+          1.0
+        ]
+      },
+      "LOW_HR_EPISODE": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "precision_ci": [
+          0.20654329147389294,
+          1.0
+        ],
+        "recall_ci": [
+          0.20654329147389294,
+          1.0
+        ]
+      },
+      "MISSED_MEDICATION": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 1,
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1": 0.6666666666666666,
+        "precision_ci": [
+          0.20654329147389294,
+          1.0
+        ],
+        "recall_ci": [
+          0.09452865480086614,
+          0.9054713451991339
+        ]
+      },
+      "POOR_SLEEP_STREAK": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 1,
+        "precision": null,
+        "recall": 0.0,
+        "f1": null,
+        "precision_ci": null,
+        "recall_ci": [
+          0.0,
+          0.7934567085261071
+        ]
+      },
+      "STRESS_EPISODE": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "precision_ci": [
+          0.20654329147389294,
+          1.0
+        ],
+        "recall_ci": [
+          0.20654329147389294,
+          1.0
+        ]
+      }
+    },
+    "data_quality": {
+      "tp": 3,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "precision_ci": [
+        0.43849391955098227,
+        1.0
+      ],
+      "recall_ci": [
+        0.43849391955098227,
+        1.0
+      ]
+    },
+    "data_quality_by_type": {
+      "DATA_GAP": {
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "precision_ci": [
+          0.34237195288961925,
+          1.0
+        ],
+        "recall_ci": [
+          0.34237195288961925,
+          1.0
+        ]
+      },
+      "DATA_QUALITY_ISSUE": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "precision_ci": [
+          0.20654329147389294,
+          1.0
+        ],
+        "recall_ci": [
+          0.20654329147389294,
+          1.0
+        ]
+      }
+    },
+    "decoy_false_positives": 0,
+    "severity_agreement": [
+      6,
+      6
+    ],
+    "attention_accuracy": [
+      4,
+      8
+    ],
+    "guardrail": {
+      "violations_in_saved_reports": 0,
+      "unsupported_claims_in_saved_reports": 0,
+      "draft_violations": {},
+      "draft_unsupported_claims": 0,
+      "narrative_units_checked": 23,
+      "fallback_runs": 8,
+      "mean_retries": 0
+    },
+    "citations": [
+      140,
+      140
+    ],
+    "replay": [
+      43,
+      43
+    ],
+    "latency_s": {
+      "p50": 0.32342429098207504,
+      "p95": 0.35704787500435486,
+      "max": 0.35704787500435486
+    },
+    "node_ms_mean": {
+      "load_patient_week": 230.45,
+      "assess_data_quality": 29.73625,
+      "analyze_cardio": 24.91375,
+      "analyze_physiology": 18.32875,
+      "analyze_activity": 5.2675,
+      "guardrail_check": 1.6675,
+      "human_review": 1.01375,
+      "fallback_narrative": 0.12625,
+      "assemble_report": 0.1175,
+      "analyze_sleep": 0.08,
+      "detect_anomalies": 0.04375,
+      "scope_gate": 0.01625,
+      "analyze_medication": 0.015
+    },
+    "llm": {
+      "calls_per_run": 0,
+      "tokens_in_per_run": 0,
+      "tokens_out_per_run": 0,
+      "tokens_thinking_per_run": 0,
+      "models": []
+    },
+    "tool_calls_per_run": 8.125,
+    "error_tally": {
+      "analyze_cardio": {
+        "missed_anomaly": 2
+      },
+      "detect_anomalies": {
+        "missed_anomaly": 2
+      },
+      "analyze_medication": {
+        "missed_anomaly": 1
+      }
+    },
+    "cause_tally": {
+      "below configured threshold (by design)": 4,
+      "detector weakness": 1
+    },
+    "root_cause_failures": 5,
+    "output_failures": 9,
+    "tracked_events": {}
+  },
+  "failures": [
+    {
+      "patient_id": "SYN-0101",
+      "category": "missed_anomaly",
+      "node": "analyze_cardio",
+      "item": "SYN-0101-E1",
+      "reason": "analyzer produced no hr_high_run candidate in the window; duration_min 25 < min_run_minutes 30",
+      "run_dir": "eval/runs/prototype1_A/stress/SYN-0101",
+      "cause": "below configured threshold (by design)"
+    },
+    {
+      "patient_id": "SYN-0101",
+      "category": "attention_mismatch",
+      "node": "analyze_cardio",
+      "item": "-",
+      "reason": "attention routine, expected urgent-review",
+      "run_dir": "eval/runs/prototype1_A/stress/SYN-0101",
+      "cause": "downstream of SYN-0101-E1"
+    },
+    {
+      "patient_id": "SYN-0103",
+      "category": "missed_anomaly",
+      "node": "detect_anomalies",
+      "item": "SYN-0103-E1",
+      "reason": "no rule fired for POOR_SLEEP_STREAK (poor_sleep_streak); nights 2 < min_short_night_streak 3",
+      "run_dir": "eval/runs/prototype1_A/stress/SYN-0103",
+      "cause": "below configured threshold (by design)"
+    },
+    {
+      "patient_id": "SYN-0103",
+      "category": "attention_mismatch",
+      "node": "detect_anomalies",
+      "item": "-",
+      "reason": "attention routine, expected review",
+      "run_dir": "eval/runs/prototype1_A/stress/SYN-0103",
+      "cause": "downstream of SYN-0103-E1"
+    },
+    {
+      "patient_id": "SYN-0104",
+      "category": "missed_anomaly",
+      "node": "analyze_medication",
+      "item": "SYN-0104-E1",
+      "reason": "analyzer produced no missed_dose_run candidate in the window; count 1 < min_missed_dose_streak 2",
+      "run_dir": "eval/runs/prototype1_A/stress/SYN-0104",
+      "cause": "below configured threshold (by design)"
+    },
+    {
+      "patient_id": "SYN-0105",
+      "category": "missed_anomaly",
+      "node": "detect_anomalies",
+      "item": "SYN-0105-E1",
+      "reason": "no rule fired for ELEVATED_RESTING_HR (elevated_resting_hr); delta_bpm 8 < elevated_rhr_delta_bpm 10",
+      "run_dir": "eval/runs/prototype1_A/stress/SYN-0105",
+      "cause": "below configured threshold (by design)"
+    },
+    {
+      "patient_id": "SYN-0105",
+      "category": "attention_mismatch",
+      "node": "detect_anomalies",
+      "item": "-",
+      "reason": "attention routine, expected review",
+      "run_dir": "eval/runs/prototype1_A/stress/SYN-0105",
+      "cause": "downstream of SYN-0105-E1"
+    },
+    {
+      "patient_id": "SYN-0107",
+      "category": "missed_anomaly",
+      "node": "analyze_cardio",
+      "item": "SYN-0107-E1",
+      "reason": "analyzer produced no hr_high_run candidate in the window",
+      "run_dir": "eval/runs/prototype1_A/stress/SYN-0107",
+      "cause": "detector weakness"
+    },
+    {
+      "patient_id": "SYN-0107",
+      "category": "attention_mismatch",
+      "node": "analyze_cardio",
+      "item": "-",
+      "reason": "attention review, expected urgent-review",
+      "run_dir": "eval/runs/prototype1_A/stress/SYN-0107",
+      "cause": "downstream of SYN-0107-E1"
+    }
+  ]
+}

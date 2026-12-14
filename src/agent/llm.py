@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import os
 import random
+import sys
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -110,7 +111,8 @@ class GeminiLLM:
     max_delay_s: float = config.RETRY_MAX_DELAY_S
     client: Any = None
     sleep: Callable[[float], None] = time.sleep
-    log: Callable[[str], None] = print  # retry/fallback notices, so long waits are visible
+    # retry/fallback notices, so long waits are visible; stderr keeps stdout clean (review C4)
+    log: Callable[[str], None] = field(default=lambda msg: print(msg, file=sys.stderr))
     calls: list[LLMCall] = field(default_factory=list)
 
     def __post_init__(self) -> None:

@@ -1,0 +1,49 @@
+{
+  "cohort": "stress",
+  "description": "8 hand-made stress-probe patients for error analysis (NOT the randomized held-out set of design 4.1). Events sit near or below the rule thresholds in agent.toml, or combine events the dev cohort never combines. Written before running the agent on it. Days: 0=Mon ... 6=Sun.",
+  "start_utc": "2026-03-02T00:00:00Z",
+  "days": 7,
+  "patients": [
+    {"patient_id": "SYN-0101", "seed": 1101, "age_band": "60-69", "sex": "M", "baseline_rhr": 64,
+     "events": [
+       {"type": "tachycardia_episode", "day": 1, "start_hour": 13, "duration_min": 25, "bpm": 134},
+       {"type": "exercise_session", "day": 1, "start_hour": 13.75, "duration_min": 45}
+     ]},
+    {"patient_id": "SYN-0102", "seed": 1102, "age_band": "50-59", "sex": "F", "baseline_rhr": 60,
+     "events": [
+       {"type": "tachycardia_episode", "day": 2, "start_hour": 2, "duration_min": 40, "bpm": 138},
+       {"type": "bradycardia_episode", "day": 4, "start_hour": 15, "duration_min": 35, "bpm": 38}
+     ]},
+    {"patient_id": "SYN-0103", "seed": 1103, "age_band": "30-39", "sex": "F", "baseline_rhr": 62,
+     "events": [
+       {"type": "poor_sleep_streak", "start_night": 2, "nights": 2, "max_hours": 5.0},
+       {"type": "late_night", "night": 5, "hours": 5.5}
+     ]},
+    {"patient_id": "SYN-0104", "seed": 1104, "age_band": "70-79", "sex": "M", "baseline_rhr": 66,
+     "has_medications": true,
+     "events": [
+       {"type": "missed_medication", "day": 1, "time": "08:00", "count": 1},
+       {"type": "missed_medication", "day": 3, "time": "20:00", "count": 2}
+     ]},
+    {"patient_id": "SYN-0105", "seed": 1105, "age_band": "40-49", "sex": "M", "baseline_rhr": 61,
+     "events": [
+       {"type": "elevated_resting_hr", "days": [1, 2], "delta_bpm": 8},
+       {"type": "missing_sensor_data", "device": "fitbit", "day": 5, "start_hour": 9, "duration_min": 480}
+     ]},
+    {"patient_id": "SYN-0106", "seed": 1106, "age_band": "20-29", "sex": "F", "baseline_rhr": 63,
+     "events": [
+       {"type": "stress_episode", "day": 4, "start_hour": 10, "duration_min": 25},
+       {"type": "sensor_artifact", "modality": "eda", "kind": "spike", "day": 1, "start_hour": 14, "duration_min": 30},
+       {"type": "sedentary_day", "day": 0}
+     ]},
+    {"patient_id": "SYN-0107", "seed": 1107, "age_band": "60-69", "sex": "F", "baseline_rhr": 75,
+     "events": [
+       {"type": "tachycardia_episode", "day": 3, "start_hour": 16, "duration_min": 35, "bpm": 131},
+       {"type": "elevated_resting_hr", "days": [5, 6], "delta_bpm": 15}
+     ]},
+    {"patient_id": "SYN-0108", "seed": 1108, "age_band": "50-59", "sex": "M", "baseline_rhr": 65,
+     "events": [
+       {"type": "missing_sensor_data", "device": "fitbit", "day": 2, "start_hour": 6, "duration_min": 1800}
+     ]}
+  ]
+}
