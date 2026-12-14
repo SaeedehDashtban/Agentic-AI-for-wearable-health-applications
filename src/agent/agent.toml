@@ -67,6 +67,39 @@ min_missed_dose_streak = 2             # R-MED-01
 low_activity_pct_of_median = 30        # R-ACT-01
 stress_hr_above_baseline_bpm = 15      # R-STRESS-01
 
+[knowledge]
+# Knowledge base (docs/architecture/knowledge-base.md; ADRs 0012, 0018-0020).
+sources_dir = "data/kb_sources"              # one folder per collection, each with MANIFEST.toml + LOCK.json
+audit_log = "data/kb/ingest_audit.jsonl"     # kb_ingest / kb_reject events (ids and hashes, never text)
+embedder = "fastembed"                       # fastembed (local ONNX model) | hash (offline tests); env KNOWLEDGE_EMBEDDER
+embedding_model = "BAAI/bge-small-en-v1.5"   # ADR 0019
+embedding_batch_size = 32
+model_cache_dir = "data/kb/models"           # downloaded once, gitignored
+embedding_cache = "data/kb/embedding_cache.sqlite"   # (model, text sha256) -> vector
+store = "persistent"                         # persistent | http | ephemeral (ADR 0020); env KNOWLEDGE_STORE
+store_path = "data/kb/chroma"                # persistent mode
+store_host = "127.0.0.1"                     # http mode: docker compose service `vectordb`
+store_port = 8001
+
+[knowledge.chunking]                         # ADR 0018
+version = "heading-v1"                       # bump when the algorithm changes -> forces --rebuild
+max_tokens = 350
+min_split_tokens = 250                       # target lower bound when a long section is split
+overlap_tokens = 50
+
+# Which document classifications each collection accepts (knowledge-base.md §3, §6).
+[knowledge.collections.clinical_guidelines]
+scope = "shared"
+allowed_classifications = ["public"]
+
+[knowledge.collections.agent_rules]
+scope = "shared"
+allowed_classifications = ["public", "internal"]
+
+[knowledge.collections.platform_docs]
+scope = "shared"
+allowed_classifications = ["public", "internal"]
+
 [guardrails]
 # Case-insensitive regular expressions that must never appear in narrative text (FR-11).
 forbidden_patterns = [

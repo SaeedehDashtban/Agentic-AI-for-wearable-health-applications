@@ -12,7 +12,7 @@ requires-python = ">=3.11"
 # Dependencies stay in requirements.txt.
 [tool.setuptools.packages.find]
 where = ["src", "."]
-include = ["agent*", "agent_eval*", "sandbox*"]
+include = ["agent*", "agent_eval*", "knowledge*", "sandbox*"]
 
 [tool.setuptools.package-data]
 agent = ["agent.toml", "schemas/*.json", "prompts/templates/*.prompt", "prompts/templates/LOCK.json"]
@@ -26,7 +26,7 @@ extend-exclude = ["papers"]
 select = ["E", "F", "W", "I", "B", "UP"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["agent", "sandbox", "m1_workflows", "m2_reflection"]
+known-first-party = ["agent", "knowledge", "sandbox", "m1_workflows", "m2_reflection"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "tutorials"]

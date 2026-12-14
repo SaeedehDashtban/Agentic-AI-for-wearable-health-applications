@@ -1,0 +1,75 @@
+{
+  "collection": "platform_docs",
+  "embedding_model": "BAAI/bge-small-en-v1.5@qdrant/bge-small-en-v1.5-onnx-q:aa8f8b060edb",
+  "chunker_version": "heading-v1/350-50/tok:BAAI/bge-small-en-v1.5@qdrant/bge-small-en-v1.5-onnx-q:aa8f8b060edb",
+  "corpus_version": "67a3e48632b2635f",
+  "documents": {
+    "coverage": {
+      "version": 1,
+      "file": "coverage.md",
+      "file_sha256": "fbc9488fc4521184ba9bf162636ebb64b64b765fab83256eb15b6b7a43975d7b",
+      "doc_sha256": "e0cc3f748ffba151bdc2a784604eb6130ec063db79ae1096003a4d9ab7af948d",
+      "chunks": {
+        "kb:platform_docs/coverage@1#1": "ae2dc37bf58b6e824bfcafd6bcbfe3c860995ea1495270a092f653a73c8a7839",
+        "kb:platform_docs/coverage@1#2": "c3d675fa01f87bf5925fa3d1fdc3726cc104d904b7dbb688deabbc0d96aba890",
+        "kb:platform_docs/coverage@1#3": "dea34bf25851d28ef63d686eb22bea6d46dd945f1e643256d1dcf225dfe21e34"
+      }
+    },
+    "medications": {
+      "version": 1,
+      "file": "medications.md",
+      "file_sha256": "2f154344f78bb891ac2c82368da66a714b73b27867225092359e00b685de6f9d",
+      "doc_sha256": "93528eebe15ba464f506369bf3334337d89d89836aaaae419232ce3df92fbc66",
+      "chunks": {
+        "kb:platform_docs/medications@1#1": "0b7dbd06c0f643ef84b2bf8834989cee5ff8413928b4aab78685d7a716608dbf",
+        "kb:platform_docs/medications@1#2": "521088dba08dfd150af4fd49cab5e9858ed3b283f29226b74df1cbcb892b1b00",
+        "kb:platform_docs/medications@1#3": "0160e13302a561110cf0808a2b508049b9d6b3f9279420a3c9c5ea5c5c2bbd81"
+      }
+    },
+    "modalities-and-devices": {
+      "version": 1,
+      "file": "modalities-and-devices.md",
+      "file_sha256": "682fdfe03eab374fa740f6a9e2acc7137907575c6308bce7efe30999c881abcb",
+      "doc_sha256": "edd3018bfb76954943c84a17aa828b4b9e4480b80407ae38446d0d609a5891e3",
+      "chunks": {
+        "kb:platform_docs/modalities-and-devices@1#1": "c59060c42bc47e8399d4de4f16db06c1d0f97642afe57f1c451b73448e173636",
+        "kb:platform_docs/modalities-and-devices@1#2": "b6a94c4260c10257d12a23c98156a4e6f35d769bbc04cf9d6e5c8b9551aa0fcb",
+        "kb:platform_docs/modalities-and-devices@1#3": "e6c91602e0e32e2294678ef29095df4166ef4973f219f7d2f9b40556d017c01a",
+        "kb:platform_docs/modalities-and-devices@1#4": "036c72e6b700f4aaaec6995a9f87884a630bc5f7370ebb83043863c1c67332ac",
+        "kb:platform_docs/modalities-and-devices@1#5": "58c0c9e93f48e8b7f17146396821ec7ebb9d7f74902940c04fd7c0abe05dd0d1"
+      }
+    },
+    "resting-heart-rate": {
+      "version": 1,
+      "file": "resting-heart-rate.md",
+      "file_sha256": "e7f947da2e206f2f7dfa380f89853e7ea69d6b999eee882d7012b041cf2584ab",
+      "doc_sha256": "da9cdaa18cb0e3e78b5a1fa18f386b9647fe65bbcb8543caa6074e3f98acaddb",
+      "chunks": {
+        "kb:platform_docs/resting-heart-rate@1#1": "4914ff3eaf827b850419d20134e78725e4b9f4bea62e825b665edaaa0f31fc75",
+        "kb:platform_docs/resting-heart-rate@1#2": "d871556b3374089cae20d60467b0e84bc90851989c334cf5e52dc1837ebf1d48",
+        "kb:platform_docs/resting-heart-rate@1#3": "c3abe1ed34a84c442b09db8ba06b3e60dc6dc8254ff8ba85877d2644bb554cf8"
+      }
+    },
+    "sleep-sessions": {
+      "version": 1,
+      "file": "sleep-sessions.md",
+      "file_sha256": "401975988f983e033948403ee231c562f54789bcfc4b20009dc8f03b1ab83338",
+      "doc_sha256": "0feb23267a3c93651d3f3c2ce473bc8aff0f7a212198831330cf5e4761b97051",
+      "chunks": {
+        "kb:platform_docs/sleep-sessions@1#1": "5167562a9a4ad4f0007880abc00fff2cb56bd494267d4ce5be899e72ceceb738",
+        "kb:platform_docs/sleep-sessions@1#2": "e3004f474e813a397d1312bac631b10ebb745276823c92ba96b58d6f28b789b7"
+      }
+    },
+    "time-and-windows": {
+      "version": 1,
+      "file": "time-and-windows.md",
+      "file_sha256": "efafb44de2a0eb6223cfcfffea6e9066985f678fdbf2db7fbfc1376e27299bc0",
+      "doc_sha256": "853bb11543f84a7ad0138c12600d7f9dfa0d52683d02e49a79767211e0510f11",
+      "chunks": {
+        "kb:platform_docs/time-and-windows@1#1": "b8409517c21981511f8355a543c4bd6332252a4910032dcc6bf53f19511cfc26",
+        "kb:platform_docs/time-and-windows@1#2": "4e09188bfc8e6b9ebe3ce9597924c3909f3682352524300d77d09c0575d38758",
+        "kb:platform_docs/time-and-windows@1#3": "1ab90959563a5ad96c454bc12ccc3213dcfa722ddbf3b4b613abb98525c953a9"
+      }
+    }
+  }
+}

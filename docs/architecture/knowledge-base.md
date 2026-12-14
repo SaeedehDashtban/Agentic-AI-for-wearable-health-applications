@@ -12,6 +12,20 @@
 
 ---
 
+## 0. Implementation status (2026-12-14)
+
+**Ingestion is implemented** in `src/knowledge/`: loaders, cleaning, ingest checks, chunker, embedder, Chroma adapter, versioned re-ingestion, and the `python -m knowledge.ingest` CLI. Retrieval beyond a minimal vector `search()` comes in week 9.
+
+**Differences from the text below:**
+- **Sources** live in `data/kb_sources/<collection>/`, with a **`MANIFEST.toml`** (TOML instead of YAML, so Python reads it without an extra library) and a **`LOCK.json` per collection**. `agent_rules` and `platform_docs` are committed. `clinical_guidelines` commits only its manifest and lock; source files stay local until licences are confirmed.
+- **Embedding runtime:** `fastembed` (ADR 0019 amendment).
+- **Store modes:** embedded, HTTP or in-memory (ADR 0020 amendment).
+- **Versioning rule** (§4 "re-ingestion"), now enforced:
+  - a changed source file is **rejected unless its manifest `version` is bumped**;
+  - a metadata-only change re-indexes without a bump;
+  - a document that fails an ingest check has any older indexed version removed.
+- **Chunk sizes:** a long section is packed toward the 250–350-token target, filling with whole sentences of the next paragraph; tables are never split. On the seed corpus every section fits in one chunk (48 chunks from 16 notes).
+
 ## 1. Purpose: who needs knowledge, and for what
 
 **Invariant (unchanged from ADR 0012):** knowledge *explains and contextualizes*. It never creates, removes or changes a flag, a severity or a number. Detection stays rule-based (ADR 0008).

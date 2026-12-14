@@ -1,0 +1,77 @@
+# Allowlist for platform_docs: definitions of metrics, devices and data in OUR MOCK of Technohealth
+# (docs/architecture/sandbox.md, ADR 0010, src/agent/agent.toml). To be replaced by real Technohealth
+# documentation if it is shared (design question Q7). Bump `version` when a file changes.
+collection = "platform_docs"
+description = "Metric, device and data definitions of the mock Technohealth platform."
+
+[[documents]]
+doc_id = "resting-heart-rate"
+file = "resting-heart-rate.md"
+title = "Resting heart rate (metric definition)"
+source = "Project note from ADR 0010 and src/agent/nodes/analyze_cardio.py"
+license = "same as this repository"
+classification = "internal"
+version = 1
+date = 2026-12-14
+review_by = 2027-12-14
+domains = ["heart_rate", "sleep"]
+
+[[documents]]
+doc_id = "modalities-and-devices"
+file = "modalities-and-devices.md"
+title = "Modalities, devices and units (mock Technohealth platform)"
+source = "Project note from docs/architecture/sandbox.md §2"
+license = "same as this repository"
+classification = "internal"
+version = 1
+date = 2026-12-14
+review_by = 2027-12-14
+domains = ["heart_rate", "activity", "stress_eda", "skin_temp", "sleep", "medication"]
+
+[[documents]]
+doc_id = "coverage"
+file = "coverage.md"
+title = "Coverage and wear (metric definition)"
+source = "Project note from src/agent/nodes/assess_data_quality.py and agent.toml"
+license = "same as this repository"
+classification = "internal"
+version = 1
+date = 2026-12-14
+review_by = 2027-12-14
+domains = ["data_quality"]
+
+[[documents]]
+doc_id = "sleep-sessions"
+file = "sleep-sessions.md"
+title = "Sleep sessions (data definition)"
+source = "Project note from docs/architecture/sandbox.md §2.1"
+license = "same as this repository"
+classification = "internal"
+version = 1
+date = 2026-12-14
+review_by = 2027-12-14
+domains = ["sleep"]
+
+[[documents]]
+doc_id = "medications"
+file = "medications.md"
+title = "Medications and dose events (data definition)"
+source = "Project note from docs/architecture/sandbox.md §2.1"
+license = "same as this repository"
+classification = "internal"
+version = 1
+date = 2026-12-14
+review_by = 2027-12-14
+domains = ["medication"]
+
+[[documents]]
+doc_id = "time-and-windows"
+file = "time-and-windows.md"
+title = "Time zone, week and night windows (definitions)"
+source = "Project note from README limitations and agent.toml [rules.cardio]"
+license = "same as this repository"
+classification = "internal"
+version = 1
+date = 2026-12-14
+review_by = 2027-12-14
+domains = ["heart_rate", "sleep"]

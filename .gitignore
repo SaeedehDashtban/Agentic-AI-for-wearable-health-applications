@@ -233,3 +233,10 @@ outputs/
 /reports/
 # Evaluation run artefacts (regenerate with python -m agent_eval)
 eval/runs/
+
+# Knowledge base: local index, embedding cache and downloaded models (rebuildable)
+/data/kb/
+# Clinical guideline sources stay local until licences are confirmed (Q1/Q9); the manifest is committed
+/data/kb_sources/clinical_guidelines/*
+!/data/kb_sources/clinical_guidelines/MANIFEST.toml
+!/data/kb_sources/clinical_guidelines/LOCK.json

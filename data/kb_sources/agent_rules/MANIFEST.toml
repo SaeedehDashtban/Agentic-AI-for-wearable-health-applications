@@ -1,0 +1,145 @@
+# Allowlist for the agent_rules collection: project-authored notes describing OUR detection rules
+# (thresholds from src/agent/agent.toml; illustrative, not clinically validated).
+# Bump `version` whenever a file's content changes; ingest refuses a changed file without a bump.
+collection = "agent_rules"
+description = "What each detection rule checks, why it can fire without a problem, and what the report shows."
+
+[[documents]]
+doc_id = "r-hr-rest-01"
+file = "r-hr-rest-01.md"
+title = "High heart rate at rest (rule R-HR-REST-01)"
+source = "Project rule note, data/kb_sources/agent_rules/r-hr-rest-01.md"
+license = "same as this repository"
+classification = "internal"
+version = 1
+date = 2026-12-14
+review_by = 2027-12-14
+rule_ids = ["R-HR-REST-01"]
+flag_types = ["HIGH_HR_AT_REST"]
+domains = ["heart_rate"]
+
+[[documents]]
+doc_id = "r-hr-low-01"
+file = "r-hr-low-01.md"
+title = "Low heart rate episode (rule R-HR-LOW-01)"
+source = "Project rule note, data/kb_sources/agent_rules/r-hr-low-01.md"
+license = "same as this repository"
+classification = "internal"
+version = 1
+date = 2026-12-14
+review_by = 2027-12-14
+rule_ids = ["R-HR-LOW-01"]
+flag_types = ["LOW_HR_EPISODE"]
+domains = ["heart_rate"]
+
+[[documents]]
+doc_id = "r-rhr-01"
+file = "r-rhr-01.md"
+title = "Elevated resting heart rate (rule R-RHR-01)"
+source = "Project rule note, data/kb_sources/agent_rules/r-rhr-01.md"
+license = "same as this repository"
+classification = "internal"
+version = 1
+date = 2026-12-14
+review_by = 2027-12-14
+rule_ids = ["R-RHR-01"]
+flag_types = ["ELEVATED_RESTING_HR"]
+domains = ["heart_rate"]
+
+[[documents]]
+doc_id = "r-sleep-01"
+file = "r-sleep-01.md"
+title = "Poor sleep streak (rule R-SLEEP-01)"
+source = "Project rule note, data/kb_sources/agent_rules/r-sleep-01.md"
+license = "same as this repository"
+classification = "internal"
+version = 1
+date = 2026-12-14
+review_by = 2027-12-14
+rule_ids = ["R-SLEEP-01"]
+flag_types = ["POOR_SLEEP_STREAK"]
+domains = ["sleep"]
+
+[[documents]]
+doc_id = "r-med-01"
+file = "r-med-01.md"
+title = "Missed medication (rule R-MED-01)"
+source = "Project rule note, data/kb_sources/agent_rules/r-med-01.md"
+license = "same as this repository"
+classification = "internal"
+version = 1
+date = 2026-12-14
+review_by = 2027-12-14
+rule_ids = ["R-MED-01"]
+flag_types = ["MISSED_MEDICATION"]
+domains = ["medication"]
+
+[[documents]]
+doc_id = "r-act-01"
+file = "r-act-01.md"
+title = "Low activity day (rule R-ACT-01)"
+source = "Project rule note, data/kb_sources/agent_rules/r-act-01.md"
+license = "same as this repository"
+classification = "internal"
+version = 1
+date = 2026-12-14
+review_by = 2027-12-14
+rule_ids = ["R-ACT-01"]
+flag_types = ["LOW_ACTIVITY_DAY"]
+domains = ["activity"]
+
+[[documents]]
+doc_id = "r-stress-01"
+file = "r-stress-01.md"
+title = "Stress episode (rule R-STRESS-01)"
+source = "Project rule note, data/kb_sources/agent_rules/r-stress-01.md"
+license = "same as this repository"
+classification = "internal"
+version = 1
+date = 2026-12-14
+review_by = 2027-12-14
+rule_ids = ["R-STRESS-01"]
+flag_types = ["STRESS_EPISODE"]
+domains = ["stress_eda", "heart_rate"]
+
+[[documents]]
+doc_id = "r-dq-gap-01"
+file = "r-dq-gap-01.md"
+title = "Data gaps and low coverage (rule R-DQ-GAP-01)"
+source = "Project rule note, data/kb_sources/agent_rules/r-dq-gap-01.md"
+license = "same as this repository"
+classification = "internal"
+version = 1
+date = 2026-12-14
+review_by = 2027-12-14
+rule_ids = ["R-DQ-GAP-01"]
+flag_types = ["DATA_GAP", "LOW_COVERAGE"]
+domains = ["data_quality"]
+
+[[documents]]
+doc_id = "r-dq-art-01"
+file = "r-dq-art-01.md"
+title = "Artifact readings (rule R-DQ-ART-01)"
+source = "Project rule note, data/kb_sources/agent_rules/r-dq-art-01.md"
+license = "same as this repository"
+classification = "internal"
+version = 1
+date = 2026-12-14
+review_by = 2027-12-14
+rule_ids = ["R-DQ-ART-01"]
+flag_types = ["DATA_QUALITY_ISSUE"]
+domains = ["data_quality"]
+
+[[documents]]
+doc_id = "notable-events"
+file = "notable-events.md"
+title = "Notable events that are not flagged"
+source = "Project rule note, data/kb_sources/agent_rules/notable-events.md"
+license = "same as this repository"
+classification = "internal"
+version = 1
+date = 2026-12-14
+review_by = 2027-12-14
+rule_ids = ["R-HR-REST-01"]
+flag_types = []
+domains = ["heart_rate", "activity"]

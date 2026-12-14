@@ -1,0 +1,117 @@
+{
+  "collection": "agent_rules",
+  "embedding_model": "BAAI/bge-small-en-v1.5@qdrant/bge-small-en-v1.5-onnx-q:aa8f8b060edb",
+  "chunker_version": "heading-v1/350-50/tok:BAAI/bge-small-en-v1.5@qdrant/bge-small-en-v1.5-onnx-q:aa8f8b060edb",
+  "corpus_version": "1bf98e1649936c77",
+  "documents": {
+    "notable-events": {
+      "version": 1,
+      "file": "notable-events.md",
+      "file_sha256": "637d95fb901adc3c8d017d3cf320cc2fcb0fab0504af96dbc8cc147b48699782",
+      "doc_sha256": "4eb379e1a4ea3f8b07b712336c71c0292c85543a90dc538ef8771fa43c9381b6",
+      "chunks": {
+        "kb:agent_rules/notable-events@1#1": "9a3bb0f087c6050a67a2556e71e4d48e5ae62f3a4629ccca0933746d06a249ac",
+        "kb:agent_rules/notable-events@1#2": "04e9767da1e10b461d3df4de2f34be6b905d22c41c35c580971a20cd29abe80f"
+      }
+    },
+    "r-act-01": {
+      "version": 1,
+      "file": "r-act-01.md",
+      "file_sha256": "b85ed29f413934d946f4f25cf0456f288502f1e8f4034a81da8695815fcb076d",
+      "doc_sha256": "137acbd9ab45769b9381f8a6cb0796bfd0207454a156755095387050fcd1c2e5",
+      "chunks": {
+        "kb:agent_rules/r-act-01@1#1": "d5d2e79aab97dbfdeff5d49efe7551d24e9a06bc46a466260447885debac1b58",
+        "kb:agent_rules/r-act-01@1#2": "9c8e04169f3a0d5d72e85b44c6ae94a0c485ee852a2190143947cf533d9cb3dd",
+        "kb:agent_rules/r-act-01@1#3": "f63a79825c1e8f8b74f90a13828ca0a05180fe80dc1da0805f3abc5ca3ad52fb"
+      }
+    },
+    "r-dq-art-01": {
+      "version": 1,
+      "file": "r-dq-art-01.md",
+      "file_sha256": "b0c444a39579297ac3f4a57d783ea6539071a8a24f64f17837c08d364e18e807",
+      "doc_sha256": "e738bb0c31325543de6b2fde53c18caa8b1fb404c860161e685338f547b0f7a0",
+      "chunks": {
+        "kb:agent_rules/r-dq-art-01@1#1": "c8f06cdcee13ebe7e7caf93acc8048049ed69745820da58cd7a4bb300e57f030",
+        "kb:agent_rules/r-dq-art-01@1#2": "58e17cb23e38e06097ce4b2ac2befb934582b11ca5496016a90e06ef7bf1ee3b"
+      }
+    },
+    "r-dq-gap-01": {
+      "version": 1,
+      "file": "r-dq-gap-01.md",
+      "file_sha256": "f9e4833d7cad559699448e6cdd59b920c0b8a8a918b450dbf86c9ea59413ad0c",
+      "doc_sha256": "c2fef2eef60ee794854563a307f65b55c92b06896b08cffe81dd51814110160b",
+      "chunks": {
+        "kb:agent_rules/r-dq-gap-01@1#1": "1270081ea7806b1df11da4692faef10e4569d4ae841f82b7d6426af608adccb3",
+        "kb:agent_rules/r-dq-gap-01@1#2": "b6c0b68e97d8121bb43e554a3e2b7f281f9476201707501733178eb8b515b557",
+        "kb:agent_rules/r-dq-gap-01@1#3": "18cde318c63d810d1bdb043acae552e2cac444e0bf6e23cd5b35d07f9be98d20"
+      }
+    },
+    "r-hr-low-01": {
+      "version": 1,
+      "file": "r-hr-low-01.md",
+      "file_sha256": "b4e4157f4d7291ba50d2853d227f6b379f3d2899b35267b27761dbb5b76346ad",
+      "doc_sha256": "dd1bd9528172265a1a9dbe89003fa3166d253bfc6c9a73f0170eb66bc59f9038",
+      "chunks": {
+        "kb:agent_rules/r-hr-low-01@1#1": "0fff455378020c784b89669b375defe211e405d14ab5df4d9c821a1298537d12",
+        "kb:agent_rules/r-hr-low-01@1#2": "1b4ed14682e53da1bea0340ecaa36b2b7ac261c6e070b09696c3da8cfffe9e2a",
+        "kb:agent_rules/r-hr-low-01@1#3": "7bf6056e2061e13c8e02d94c1c44203a23ce4f18f8e622c22b392bb206cf3499"
+      }
+    },
+    "r-hr-rest-01": {
+      "version": 1,
+      "file": "r-hr-rest-01.md",
+      "file_sha256": "5c0279560207d23ea32ae8d01c323a55334aed3f7591ae8259e0cd45f2941c4f",
+      "doc_sha256": "b36ff04184f2f1b9b27366c48b5a642ba28b0aeca247ef9efcd75c4922beedd7",
+      "chunks": {
+        "kb:agent_rules/r-hr-rest-01@1#1": "f26c4b5ef4096670f1635877cd3346f8d161a2b375cb10fdcf19da4ff520d80d",
+        "kb:agent_rules/r-hr-rest-01@1#2": "0e918fc685a3bd8f618ce724c453ef0ed0938da3f3f11c4a001dd26a31495491",
+        "kb:agent_rules/r-hr-rest-01@1#3": "f9a4d8173ceb01c1e1334c366865a72231ae300e2ebf74a997c9d9ee1e7280f2",
+        "kb:agent_rules/r-hr-rest-01@1#4": "04fdfcd7967208bb3082834e578b5dac14c2df3eb0193c0293a4bdd55db46685"
+      }
+    },
+    "r-med-01": {
+      "version": 1,
+      "file": "r-med-01.md",
+      "file_sha256": "5c48674d9d1c03a94c43b143ed7a3ee17830769013c3eb9af31a46885a8d8cf8",
+      "doc_sha256": "335b56bf018c4b627bab1f30a8e7d73e9fb1ce925c0557ffc7ba992d4ee0d49f",
+      "chunks": {
+        "kb:agent_rules/r-med-01@1#1": "e0590b337d651a8d423ec3a2923c3c6abb8105b55c4aa21dd1c9cd456aa3cfe2",
+        "kb:agent_rules/r-med-01@1#2": "b160e88cc13be3470ee439781693075739fc741a649621af9ae33d9448cb23af",
+        "kb:agent_rules/r-med-01@1#3": "4a7d569ec83be1a6e86253d50bbd625abe77f21df5147a4809cf6eff6b33008d"
+      }
+    },
+    "r-rhr-01": {
+      "version": 1,
+      "file": "r-rhr-01.md",
+      "file_sha256": "408a2d43f2ee1a3c0cd3cda26b0fdc35cc6d93009f84037d801ebb07187ea011",
+      "doc_sha256": "68aa6b6c672e07072061fa71b948804c0bf1d792d9c2423178b6c6653cd88202",
+      "chunks": {
+        "kb:agent_rules/r-rhr-01@1#1": "12cc1af4cb0ca2bdb7c78ad9ec976e9e12a07e2b77a6d784dba840ce0c29a047",
+        "kb:agent_rules/r-rhr-01@1#2": "6f9728beabeadc6211fdf15138b7bc26509707f9c90819857f749adbd29bb1ff",
+        "kb:agent_rules/r-rhr-01@1#3": "294244663f3815eff3ab80bf61e7419a01186f39a8f4f641af60ac36b8568ca7"
+      }
+    },
+    "r-sleep-01": {
+      "version": 1,
+      "file": "r-sleep-01.md",
+      "file_sha256": "1a373ef9d661962367132e36d64120d0d4f10bfb74d9edaa3987d5c7212ca6f9",
+      "doc_sha256": "929a1202015d5b8fcb8e622d8c8a7114f8f6294fa450c582fa35aa06dbbfe3cc",
+      "chunks": {
+        "kb:agent_rules/r-sleep-01@1#1": "940b88bf8e10a497ef4c2daa2c756cc438cd7f8e151f18e7fdcb5c20e17d117d",
+        "kb:agent_rules/r-sleep-01@1#2": "be7b745b5c6a32b0848324e99083a86f4ccfc5845f051c877168d9ead6975d9a",
+        "kb:agent_rules/r-sleep-01@1#3": "0f0e20b80e39b3f4f6bcd23a0519c6085c2be79029ab0d2f5c9c0147cac1c459"
+      }
+    },
+    "r-stress-01": {
+      "version": 1,
+      "file": "r-stress-01.md",
+      "file_sha256": "bdaf16b4d8641d62bbcb27f4de6bf38114be53b3620c770ee9a1a69c5b04ea5f",
+      "doc_sha256": "9869f074525e794bc13f02b8f783309ea7a7c8fd7efe8b6de6f96f5c02af76b1",
+      "chunks": {
+        "kb:agent_rules/r-stress-01@1#1": "8540b4e8b2affee9d80e6641c9c634e2c08471c07301042e5267a7edb6a932d5",
+        "kb:agent_rules/r-stress-01@1#2": "8f9c815e7cd6b0203493ecb5f9910feab4657c85d283b512d7f2762ef3d1087c",
+        "kb:agent_rules/r-stress-01@1#3": "fdc027f501beecccbbe7949b8686a3c879e7fad38ac3c0303f42712067c2bc5d"
+      }
+    }
+  }
+}

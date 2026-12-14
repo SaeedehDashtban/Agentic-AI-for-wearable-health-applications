@@ -2,6 +2,18 @@
 
 - **Status:** accepted by the student (2026-12-14); professor question Q8 (isolation) still open. Part of [knowledge-base.md](../architecture/knowledge-base.md) §7. Amends ADR 0012.
 
+> **Amendment (2026-12-14, implementation, approved by the student):**
+> - **Three modes**, selected by `[knowledge] store` in `agent.toml`, `KNOWLEDGE_STORE`, or `--store`:
+>   - `persistent`: embedded, in `data/kb/chroma/`; the default;
+>   - `http`: the `vectordb` service in `docker-compose.yml`, `chromadb/chroma:1.5.9` on `127.0.0.1:8001`, with a named volume;
+>   - `ephemeral`: in-memory, for demos.
+>
+>   The image tag is pinned to the `chromadb` client version in `requirements.txt`. Embedded mode still needs no service.
+> - **Index facts** (embedding model, dimension, chunker version, corpus version) are kept in a reserved `__info__` record per collection, excluded from queries and counts. Chroma collection metadata is not reliably updatable across versions.
+> - **Telemetry:** the client is created with `anonymized_telemetry=False`.
+> - **Tests** use one temporary persistent store per test: in-process ephemeral clients share state in Chroma 1.5.
+> - **Interface** as decided, plus `docs()`, `count()`, `get_info()`/`set_info()` for idempotent re-ingestion and stale-index checks. There is still no way to list collections.
+
 ## Context
 The store must:
 - hold three shared collections and one collection per patient;

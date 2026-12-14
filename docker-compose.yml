@@ -1,6 +1,8 @@
-# Local sandbox: synthetic cohort + read-only mock Technohealth API.
+# Local sandbox: synthetic cohort + read-only mock Technohealth API + knowledge-base vector DB.
 #   docker compose up --build          -> http://localhost:8000/docs
 #   docker compose run --rm generator  -> regenerate the cohort
+#   docker compose up -d vectordb      -> Chroma server on 127.0.0.1:8001 (ADR 0020, http mode)
+#   python -m knowledge.ingest --all --store http
 # Synthetic data only. The API is reachable from this machine only (127.0.0.1).
 
 services:
@@ -33,6 +35,18 @@ services:
       timeout: 3s
       retries: 3
 
+  vectordb:
+    # Chroma server for the knowledge base (ADR 0020). The tag must match the `chromadb` client
+    # version in requirements.txt. Default mode is still the embedded store (no service needed);
+    # use this with `--store http` / KNOWLEDGE_STORE=http.
+    image: chromadb/chroma:1.5.9
+    volumes:
+      - kb-index:/data                  # the image's persist_path (/config.yaml)
+    ports:
+      - "127.0.0.1:8001:8000"           # reachable from this machine only
+    restart: unless-stopped
+
 volumes:
   synthetic-data:
   sandbox-logs:
+  kb-index:

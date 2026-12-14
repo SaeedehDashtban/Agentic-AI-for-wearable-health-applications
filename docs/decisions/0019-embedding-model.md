@@ -2,6 +2,12 @@
 
 - **Status:** accepted by the student (2026-12-14). Part of [knowledge-base.md](../architecture/knowledge-base.md) §4. Amends ADR 0012, which named Chroma's default model.
 
+> **Amendment (2026-12-14, implementation, approved by the student):**
+> - **Runtime: `fastembed` instead of `sentence-transformers`.** It runs the same model through ONNX on the CPU, with no PyTorch. It loads `Qdrant/bge-small-en-v1.5-onnx-Q`, a **quantized ONNX conversion** of `BAAI/bge-small-en-v1.5`, not the original weights, so scores can differ slightly from the reference model. The week-9 comparison against MiniLM measures retrieval quality either way.
+> - **Verified on install** (model card facts now checked): 384-dimensional, L2-normalized vectors; separate `query_embed` and `passage_embed`. Download size about 64 MB into `data/kb/models/` (gitignored).
+> - **Pinned revision:** the embedder name recorded with every chunk and in each `LOCK.json` includes the downloaded snapshot, e.g. `BAAI/bge-small-en-v1.5@qdrant/bge-small-en-v1.5-onnx-q:aa8f8b060edb`.
+> - **Observation for week 9:** similarities on our corpus fall in a narrow high band. Answerable questions score 0.74–0.86, but an out-of-scope question ("what dose of beta blocker…") still scored 0.64. The minimum-score threshold (knowledge-base.md §5) must therefore be calibrated on the test set; a fixed value like 0.5 would not filter anything.
+
 ## Context
 Every chunk and every query is embedded, and retrieval quality depends on it. Requirements:
 1. **Local:** the corpus and, now, the patient-history records must not be sent to an external API just to be indexed (KB-16; AWS guidance p. 8 on data residency).

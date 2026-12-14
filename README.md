@@ -92,6 +92,24 @@ Excerpt from the report for synthetic patient SYN-0009 (`--llm off`, determinist
 
 Every number, time and weekday in the narrative is checked against the structured evidence. Each anomaly cites the tool call and the rule (`R-…`) that produced it.
 
+## Knowledge base (Prototype 2, in progress)
+
+Ingestion is implemented; retrieval in the agent graph comes in week 9. Design: [knowledge-base.md](docs/architecture/knowledge-base.md); decisions: ADRs [0018](docs/decisions/0018-chunking-strategy.md) (chunking), [0019](docs/decisions/0019-embedding-model.md) (local `bge-small-en-v1.5` via `fastembed`) and [0020](docs/decisions/0020-vector-store.md) (Chroma behind an interface).
+
+```bash
+python -m knowledge.ingest --all              # first run downloads the embedding model (~64 MB)
+python -m knowledge.ingest --all --check      # is the index in step with the sources?
+docker compose up -d vectordb && python -m knowledge.ingest --all --store http   # optional server mode
+```
+
+| Collection | Content | Status |
+|---|---|---|
+| `agent_rules` | Project notes: what each detection rule checks, why it can fire without a problem, what the report shows | 10 notes |
+| `platform_docs` | Metric, device and data definitions of the mock Technohealth platform | 6 notes |
+| `clinical_guidelines` | Published guidance chosen by the supervisor | empty (open question) |
+
+Only documents listed in a collection's `MANIFEST.toml` are read. Ingestion rejects instruction-like text, patient data in shared collections, and changed files without a version bump. Re-running is idempotent; `LOCK.json` records every hash, plus the embedding model and chunker version.
+
 ## Evaluation results (v0.1 baseline)
 
 Condition A: LLM off, rules plus template narrative. Full report, with per-type tables, error analysis and examples: [eval/reports/prototype1.md](eval/reports/prototype1.md).
@@ -166,9 +184,10 @@ tutorials/   course-concept reimplementations on the health use case (M1, M2) + 
 sandbox/     mock Technohealth API + synthetic data generator (cohorts/*.json)
 src/agent/   graph, state, nodes, tools, prompts, report + guardrail, run/review CLIs, agent.toml
 src/agent_eval/  evaluation harness (python -m agent_eval)
-src/knowledge/   ingest, store, retrieval (prototype 2)
+src/knowledge/   knowledge base: loaders, chunker, embedder, vector store, ingest CLI (prototype 2)
+data/kb_sources/ knowledge-base sources per collection (MANIFEST.toml + LOCK.json)
 eval/        reports/ (committed), runs/ (local traces, not committed)
-tests/       pytest suite (offline; pytest -m integration needs the sandbox API)
+tests/       pytest suite (offline; pytest -m integration needs the sandbox API / vectordb)
 ```
 
 ## Development

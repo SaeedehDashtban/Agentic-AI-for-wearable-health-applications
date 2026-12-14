@@ -1,0 +1,18 @@
+# Allowlist for clinical_guidelines. EMPTY until the professor chooses sources (question Q1).
+# Each entry needs a licence that allows use in this project; source files in this folder are
+# gitignored (only this MANIFEST and LOCK.json are committed) until licences are confirmed (Q9).
+# Example entry (do not uncomment without approval):
+# [[documents]]
+# doc_id = "example-guideline"
+# file = "example-guideline.pdf"
+# title = "…"
+# source = "Publisher, title, edition, URL"
+# license = "CC BY 4.0"
+# classification = "public"
+# version = 1
+# date = 2026-01-01
+# review_by = 2027-01-01
+# domains = ["heart_rate"]
+collection = "clinical_guidelines"
+description = "Published clinical guidance chosen by the professor (Q1). Empty for now."
+documents = []
