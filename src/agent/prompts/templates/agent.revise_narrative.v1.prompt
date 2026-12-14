@@ -1,0 +1,20 @@
+---
+name: agent.revise_narrative
+version: 1
+description: write_narrative retry (M2 external feedback) - fix exactly the issues the guardrail found.
+variables: facts_json, draft_json, issues, max_questions
+---
+TASK: revise_narrative
+Your previous narrative failed automatic checks against the data. Revise it: change ONLY what the issues identify, apply any [fix: old -> new] hints exactly, keep everything else and keep the same JSON shape.
+
+Rules: copy numbers, times and dates exactly from the facts; mention every review/urgent-review anomaly and every DATA_GAP in the summary with its weekday; no diagnosis or treatment advice; at most ${max_questions} questions ending with "?".
+
+<issues>
+${issues}
+</issues>
+<draft_json>
+${draft_json}
+</draft_json>
+<facts_json>
+${facts_json}
+</facts_json>

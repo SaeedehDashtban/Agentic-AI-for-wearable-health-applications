@@ -1,7 +1,7 @@
 """Node 2, assess_data_quality (design §2.5 #2; the suggested "validate_and_clean").
 
 Deterministic, no LLM. MEASURES data quality and NEVER alters the data: imputing or dropping
-values would hide gaps the clinician must see (R3). Thresholds come from ``rules.json``.
+values would hide gaps the clinician must see (R3). Thresholds come from ``agent.toml`` [rules].
 
 Produces:
 - coverage per day and modality (% of expected one-minute samples);

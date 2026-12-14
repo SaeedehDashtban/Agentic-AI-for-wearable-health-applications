@@ -133,7 +133,9 @@ def test_gemini_does_not_fall_back_on_non_retryable_error():
 def test_gemini_returns_text_and_records_call():
     llm, models, sleeps = make_gemini(["hello"])
     assert llm.complete("prompt") == "hello"
-    assert models.requests[0] == {"model": config.GEMINI_MODEL, "contents": "prompt"}
+    req = models.requests[0]
+    assert req["model"] == config.GEMINI_MODEL and req["contents"] == "prompt"
+    assert req["config"].temperature == config.LLM_TEMPERATURE
     assert len(llm.calls) == 1 and sleeps == []
 
 
@@ -198,3 +200,31 @@ def test_pinned_model_raises_instead_of_switching():
     with pytest.raises(Overloaded):
         llm.complete("p")
     assert {r["model"] for r in models.requests} == {"only"}
+
+
+def test_gemini_records_token_usage_and_latency():
+    usage = SimpleNamespace(prompt_token_count=1200, candidates_token_count=80,
+                            thoughts_token_count=300)
+    models = FakeModels([])
+    models.generate_content = lambda **kw: SimpleNamespace(text="ok", usage_metadata=usage)
+    llm = GeminiLLM(client=SimpleNamespace(models=models), sleep=lambda s: None,
+                    log=lambda m: None, fallback_models=[])
+    llm.complete("p")
+    call = llm.calls[0]
+    assert (call.prompt_tokens, call.output_tokens, call.thinking_tokens) == (1200, 80, 300)
+    assert call.latency_ms is not None and call.latency_ms >= 0
+
+
+def test_missing_usage_metadata_gives_none_not_crash():
+    llm, _, _ = make_gemini(["ok"])
+    llm.complete("p")
+    assert llm.calls[0].prompt_tokens is None
+
+
+def test_temperature_comes_from_config():
+    from agent.config import load_config
+
+    assert config.LLM_TEMPERATURE == load_config()["llm"]["temperature"]
+    llm, models, _ = make_gemini(["ok"], temperature=0.0)
+    llm.complete("p")
+    assert models.requests[0]["config"].temperature == 0.0

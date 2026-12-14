@@ -44,7 +44,7 @@ def test_syn_0009_resting_hr(local_client):
 
 
 def with_rules(client, pid, **cardio):
-    """Run the nodes with modified cardio thresholds (rules.json stays untouched)."""
+    """Run the nodes with modified cardio thresholds (agent.toml stays untouched)."""
     from agent.rules import load_rules
 
     base = load_rules()

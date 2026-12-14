@@ -44,7 +44,8 @@ def test_run_until_stops_after_failure(local_client):
     assert st.status.value == "failed" and st.data_quality is None
     events = [e["event"] + ":" + e.get("node", "") for e in ctx.audit.events
               if e["event"].startswith("node")]
-    assert events == ["node_started:load_patient_week", "node_finished:load_patient_week"]
+    assert events == ["node_started:scope_gate", "node_finished:scope_gate",
+                      "node_started:load_patient_week", "node_finished:load_patient_week"]
 
 
 def test_audit_records_each_node_with_duration(local_client):
@@ -52,7 +53,7 @@ def test_audit_records_each_node_with_duration(local_client):
     run_until("analyze_cardio", state(), ctx)
     finished = [e for e in ctx.audit.events if e["event"] == "node_finished"]
     assert [e["node"] for e in finished] == [
-        "load_patient_week", "assess_data_quality", "analyze_cardio"]
+        "scope_gate", "load_patient_week", "assess_data_quality", "analyze_cardio"]
     assert all(e["duration_ms"] >= 0 for e in finished)
 
 

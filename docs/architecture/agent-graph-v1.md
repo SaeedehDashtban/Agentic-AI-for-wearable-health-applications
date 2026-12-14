@@ -94,7 +94,7 @@ One run = **one patient** and **one window of exactly 7 days** `[start, start + 
 
 #### JSON Schema
 
-File: [weekly-report.schema.json](weekly-report.schema.json) (JSON Schema 2020-12). Validated against the example below. It also rejects:
+File: [src/agent/schemas/weekly-report.schema.json](../../src/agent/schemas/weekly-report.schema.json) (JSON Schema 2020-12). Validated against the example below. It also rejects:
 - a changed disclaimer;
 - an anomaly without evidence;
 - any extra field (for example `"diagnosis"`);

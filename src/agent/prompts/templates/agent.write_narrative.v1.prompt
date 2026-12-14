@@ -1,0 +1,22 @@
+---
+name: agent.write_narrative
+version: 1
+description: write_narrative node - write the report's narrative fields from computed facts only.
+variables: facts_json, max_questions, note
+---
+TASK: write_narrative
+Write the narrative fields of a weekly report for a clinician, using ONLY the facts below.
+
+Rules:
+- Copy numbers, times and dates exactly as they appear in the facts; never compute, round differently or invent a number.
+- The summary (at most 120 words) must mention every anomaly with severity "review" or "urgent-review" (its type in plain words and its weekday) and every DATA_GAP (its weekday).
+- Do not diagnose, name diseases or recommend treatment or actions.
+- Rewrite each finding text (keys like "heart_rate[0]") in plain language; keep its meaning.
+- At most ${max_questions} questions; each asks the clinician for context, ends with "?" and lists related_ids that exist in the facts.
+${note}
+Reply with exactly this JSON shape:
+{"summary": "...", "findings": {"heart_rate[0]": "..."}, "questions": [{"question": "...?", "related_ids": ["A1"]}]}
+
+<facts_json>
+${facts_json}
+</facts_json>

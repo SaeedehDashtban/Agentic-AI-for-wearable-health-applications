@@ -32,6 +32,10 @@ class LLMCall:
     system: str | None
     response: str
     model: str | None = None  # which model actually answered (audit trail)
+    prompt_tokens: int | None = None  # from the provider's usage metadata (None for mocks)
+    output_tokens: int | None = None
+    thinking_tokens: int | None = None
+    latency_ms: float | None = None
 
 
 class LLMClient(Protocol):
@@ -48,8 +52,10 @@ class MockLLM:
     calls: list[LLMCall] = field(default_factory=list)
 
     def complete(self, prompt: str, *, system: str | None = None) -> str:
+        started = time.perf_counter()
         response = self.responder(prompt)
-        self.calls.append(LLMCall(prompt, system, response, "mock"))
+        self.calls.append(LLMCall(prompt, system, response, "mock",
+                                  latency_ms=round((time.perf_counter() - started) * 1000, 2)))
         return response
 
 
@@ -64,7 +70,10 @@ class ScriptedLLM:
         if len(self.calls) >= len(self.responses):
             raise LLMError("ScriptedLLM ran out of responses")
         response = self.responses[len(self.calls)]
-        self.calls.append(LLMCall(prompt, system, response, "scripted"))
+        if isinstance(response, Exception):  # lets tests simulate an LLM outage on any call
+            self.calls.append(LLMCall(prompt, system, "", "scripted"))
+            raise response
+        self.calls.append(LLMCall(prompt, system, response, "scripted", latency_ms=0.0))
         return response
 
 
@@ -93,6 +102,7 @@ class GeminiLLM:
     """
 
     model: str = config.GEMINI_MODEL
+    temperature: float = config.LLM_TEMPERATURE
     fallback_models: list[str] = field(default_factory=lambda: list(config.GEMINI_FALLBACK_MODELS))
     min_interval_s: float = 0.0  # minimum spacing between calls
     max_attempts: int = config.RETRY_MAX_ATTEMPTS  # per model
@@ -125,12 +135,11 @@ class GeminiLLM:
                 self.sleep(wait)
 
     def _request(self, model: str, prompt: str, system: str | None):
-        kwargs: dict[str, Any] = {"model": model, "contents": prompt}
-        if system:
-            from google.genai import types
+        from google.genai import types
 
-            kwargs["config"] = types.GenerateContentConfig(system_instruction=system)
-        return self.client.models.generate_content(**kwargs)
+        cfg = types.GenerateContentConfig(temperature=self.temperature,
+                                          system_instruction=system or None)
+        return self.client.models.generate_content(model=model, contents=prompt, config=cfg)
 
     def _try_model(self, model: str, prompt: str, system: str | None):
         """Up to ``max_attempts`` tries with exponential backoff on retryable errors."""
@@ -150,6 +159,7 @@ class GeminiLLM:
         raise AssertionError("unreachable")  # pragma: no cover
 
     def complete(self, prompt: str, *, system: str | None = None) -> str:
+        started = time.perf_counter()
         chain = [self.model, *[m for m in self.fallback_models if m != self.model]]
         now = time.monotonic()
         # Skip models that just exhausted their retries. If every model is cooling down, try the
@@ -172,7 +182,14 @@ class GeminiLLM:
             text = getattr(response, "text", None)
             if not text:
                 raise LLMError(f"Gemini ({model}) returned no text (empty or blocked response)")
-            self.calls.append(LLMCall(prompt, system, text, model))
+            usage = getattr(response, "usage_metadata", None)
+            self.calls.append(LLMCall(
+                prompt, system, text, model,
+                prompt_tokens=getattr(usage, "prompt_token_count", None),
+                output_tokens=getattr(usage, "candidates_token_count", None),
+                thinking_tokens=getattr(usage, "thoughts_token_count", None),
+                latency_ms=round((time.perf_counter() - started) * 1000, 2),
+            ))
             return text
         raise AssertionError("unreachable")  # pragma: no cover
 
@@ -197,7 +214,8 @@ def get_llm(provider: str | None = None, *, mock_responder: Callable[[str], str]
             raise LLMError("mock provider needs a mock_responder")
         return MockLLM(mock_responder)
     if provider == "gemini":
-        kwargs: dict[str, Any] = {"min_interval_s": min_interval_s}
+        kwargs: dict[str, Any] = {"min_interval_s": min_interval_s,
+                                  "temperature": config.LLM_TEMPERATURE}
         if model:
             kwargs["model"] = model
         if not fallback:

@@ -5,7 +5,7 @@ anomalies: that is ``detect_anomalies`` (one rule registry, design §2.7). Candi
 steps measured in the same minutes, so the detector can tell rest from exercise.
 
 - Resting HR per day = mean of artifact-free samples that are inside the night window
-  (00:00-06:00) AND inside a recorded sleep session (``resting_hr_method`` in rules.json).
+  (00:00-06:00) AND inside a recorded sleep session (``resting_hr_method`` in agent.toml).
   Deviation from design §2.5, which used the whole 00:00-06:00 window: after a late bedtime that
   window contains awake minutes (SYN-0003: 71 bpm vs 62 bpm while asleep), which would raise false
   ELEVATED_RESTING_HR flags. Requires >= ``min_resting_minutes`` asleep-in-window minutes with

@@ -70,3 +70,56 @@ def simulated_llm(prompt: str) -> str:
         feedback = _block(prompt, "feedback") or ""
         return apply_fixes(draft, feedback)
     raise ValueError(f"simulated LLM does not know task {task!r}")
+
+
+# ---- agent graph tasks (investigate / write_narrative / revise_narrative) ----------------------
+# Same caveat as above: deterministic stand-in so the full agent runs offline. It is NOT a model:
+# investigate looks at steps around the first anomaly once, then answers; the narrative is the
+# template narrative (so offline reports are well-formed), and revise applies [fix: a -> b] hints.
+
+def _json_block(prompt: str, tag: str):
+    import json as _json
+
+    raw = _block(prompt, tag)
+    return _json.loads(raw) if raw else None
+
+
+def simulated_agent_llm(prompt: str) -> str:
+    import json as _json
+
+    from agent.report.narrative import fallback_narrative
+
+    task = _task(prompt)
+    if task == "investigate":
+        facts = _json_block(prompt, "facts_json")
+        transcript = _json_block(prompt, "transcript") or []
+        anomalies = facts.get("anomalies", [])
+        if anomalies and not transcript:
+            from datetime import datetime, timedelta
+
+            a = anomalies[0]
+            start = datetime.fromisoformat(a["start_utc"])
+            end = min(datetime.fromisoformat(a["end_utc"]), start + timedelta(hours=2))
+            return _json.dumps({"tool": "get_signal_window", "args": {
+                "modality": "steps", "start_utc": start.isoformat(), "end_utc": end.isoformat()}})
+        observations = []
+        for step in transcript:
+            res = step.get("result")
+            if res and anomalies:
+                observations.append({
+                    "text": f"Steps around {anomalies[0]['anomaly_id']}: {res['n']} samples.",
+                    "cites": [anomalies[0]["anomaly_id"]],
+                    "tool_call_ids": [res["tool_call_id"]]})
+        return _json.dumps({"final": {"observations": observations, "questions": []}})
+    if task == "write_narrative":
+        facts = _json_block(prompt, "facts_json")
+        limit = int(re.search(r"At most (\d+) questions", prompt).group(1))
+        return _json.dumps(fallback_narrative(facts, limit))
+    if task == "revise_narrative":
+        draft = _json_block(prompt, "draft_json")
+        hints = re.findall(r"\[fix: (\S+) -> (\S+)\]", _block(prompt, "issues") or "")
+        text = _json.dumps(draft)
+        for old, new in hints:
+            text = text.replace(old, new, 1)
+        return text
+    return simulated_llm(prompt)

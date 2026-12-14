@@ -15,7 +15,7 @@ where = ["src", "."]
 include = ["agent*", "sandbox*"]
 
 [tool.setuptools.package-data]
-agent = ["rules.json", "prompts/templates/*.prompt", "prompts/templates/LOCK.json"]
+agent = ["agent.toml", "schemas/*.json", "prompts/templates/*.prompt", "prompts/templates/LOCK.json"]
 
 [tool.ruff]
 line-length = 100

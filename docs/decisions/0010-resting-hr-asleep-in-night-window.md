@@ -1,7 +1,7 @@
 # ADR 0010: Resting heart rate = heart rate while asleep within 00:00–06:00
 
 - **Status:** proposed (2026-12-13), awaiting the student's and professor's approval. It changes the definition in [agent-graph-v1.md](../architecture/agent-graph-v1.md) §2.5 #3a.
-- **Setting:** `cardio.resting_hr_method` in `src/agent/rules.json`. The original definition stays available as `"night_window"`.
+- **Setting:** `[rules.cardio] resting_hr_method` in `src/agent/agent.toml` (was `rules.json`). The original definition stays available as `"night_window"`.
 
 ## Context
 The design defined a day's resting heart rate as the mean of all samples from 00:00 to 06:00 UTC. Implementing `analyze_cardio` on the sandbox showed that this window contains **awake** minutes whenever the patient goes to bed after midnight or wakes before 06:00:

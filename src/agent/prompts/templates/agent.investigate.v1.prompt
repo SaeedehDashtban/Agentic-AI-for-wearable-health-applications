@@ -1,0 +1,28 @@
+---
+name: agent.investigate
+version: 1
+description: investigate node (M3 tool use) - look closer at flagged items with read-only tools, then report observations and questions.
+variables: facts_json, tools_json, allowed_range, calls_left, transcript
+---
+TASK: investigate
+Below are the computed facts for one patient-week: anomalies (decided by rules; you cannot change them), notable non-flagged events and data-quality issues. You may look closer at them with the tools listed, then give observations and questions for the clinician.
+
+Rules:
+- Reply with EXACTLY ONE JSON object, either a tool call:
+  {"tool": "<tool name>", "args": {...}}
+  or your final answer:
+  {"final": {"observations": [{"text": "...", "cites": ["A1"], "tool_call_ids": ["tc-10"]}], "questions": [{"question": "...?", "related_ids": ["A1"]}]}}
+- Only the tools listed below exist. Times must be inside the allowed range: ${allowed_range}
+- You have ${calls_left} tool call(s) left; when it is 0, give your final answer.
+- Observations describe what the data shows (no causes, no diagnosis). Cite only ids that exist in the facts and tool_call_ids from the results you received.
+- Questions ask the clinician for context; they never give advice. At most 5.
+
+<tools>
+${tools_json}
+</tools>
+<facts_json>
+${facts_json}
+</facts_json>
+<transcript>
+${transcript}
+</transcript>
