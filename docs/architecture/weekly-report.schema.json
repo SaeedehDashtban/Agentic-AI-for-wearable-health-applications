@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "weekly-report.schema.json",
+  "title": "Weekly wearable-health report (draft for clinician review)",
+  "description": "Output contract of the agent (agent-graph-v1 §1). Synthetic data only. Decision support, not diagnosis.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "report_id", "status", "generated_at_utc", "patient", "period",
+               "overview", "domains", "anomalies", "data_quality", "questions_for_clinician",
+               "disclaimer", "provenance", "review"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "report_id": {"type": "string"},
+    "status": {"enum": ["draft_pending_review", "reviewed", "rejected"],
+               "description": "Every report starts as a draft; only a human reviewer changes it."},
+    "generated_at_utc": {"type": "string", "format": "date-time"},
+    "patient": {
+      "type": "object", "additionalProperties": false,
+      "required": ["patient_id", "age_band", "sex"],
+      "properties": {
+        "patient_id": {"type": "string", "pattern": "^SYN-\\d{4}$"},
+        "age_band": {"type": "string"},
+        "sex": {"enum": ["F", "M"]}
+      }
+    },
+    "period": {
+      "type": "object", "additionalProperties": false,
+      "required": ["start_utc", "end_utc", "days"],
+      "properties": {
+        "start_utc": {"type": "string", "format": "date-time"},
+        "end_utc": {"type": "string", "format": "date-time"},
+        "days": {"type": "integer", "minimum": 1, "maximum": 7}
+      }
+    },
+    "overview": {
+      "type": "object", "additionalProperties": false,
+      "required": ["attention_level", "summary", "key_metrics"],
+      "properties": {
+        "attention_level": {"enum": ["routine", "review", "urgent-review"],
+                            "description": "Highest severity among anomalies; set by rules, not by the LLM."},
+        "summary": {"type": "string", "maxLength": 900,
+                    "description": "Plain-language overview, at most ~120 words. Every number must match a metric or evidence item."},
+        "key_metrics": {"type": "array", "items": {"$ref": "#/$defs/metric"}}
+      }
+    },
+    "domains": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["domain", "status", "metrics", "findings"],
+        "properties": {
+          "domain": {"enum": ["heart_rate", "activity", "sleep", "stress_eda", "skin_temp", "medication"]},
+          "status": {"enum": ["no_findings", "findings", "insufficient_data", "not_available"]},
+          "metrics": {"type": "array", "items": {"$ref": "#/$defs/metric"}},
+          "findings": {"type": "array", "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["text", "evidence_refs"],
+            "properties": {
+              "text": {"type": "string"},
+              "evidence_refs": {"type": "array", "items": {"type": "string"}},
+              "related_anomaly_ids": {"type": "array", "items": {"type": "string"}}
+            }
+          }}
+        }
+      }
+    },
+    "anomalies": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["anomaly_id", "type", "severity", "start_utc", "end_utc", "description",
+                     "rule_id", "evidence", "confidence"],
+        "properties": {
+          "anomaly_id": {"type": "string"},
+          "type": {"enum": ["HIGH_HR_AT_REST", "LOW_HR_EPISODE", "ELEVATED_RESTING_HR",
+                            "POOR_SLEEP_STREAK", "MISSED_MEDICATION", "LOW_ACTIVITY_DAY",
+                            "STRESS_EPISODE"]},
+          "severity": {"enum": ["info", "review", "urgent-review"]},
+          "start_utc": {"type": "string", "format": "date-time"},
+          "end_utc": {"type": "string", "format": "date-time"},
+          "description": {"type": "string"},
+          "rule_id": {"type": "string", "description": "Deterministic rule that raised it (explainability)."},
+          "confidence": {"enum": ["high", "medium", "low"],
+                         "description": "Rule-based, lowered by poor data coverage; not LLM self-confidence."},
+          "evidence": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/evidence"}},
+          "data_quality_caveat": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "data_quality": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["issue_id", "type", "device", "modalities", "start_utc", "end_utc", "impact"],
+        "properties": {
+          "issue_id": {"type": "string"},
+          "type": {"enum": ["DATA_GAP", "DATA_QUALITY_ISSUE", "LOW_COVERAGE"]},
+          "device": {"enum": ["fitbit", "empatica", "app"]},
+          "modalities": {"type": "array", "items": {"type": "string"}},
+          "start_utc": {"type": "string", "format": "date-time"},
+          "end_utc": {"type": "string", "format": "date-time"},
+          "coverage_pct": {"type": ["number", "null"]},
+          "impact": {"type": "string", "description": "Which findings are weakened or impossible because of it."},
+          "evidence_refs": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "questions_for_clinician": {
+      "type": "array", "maxItems": 5,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["question", "related_ids"],
+        "properties": {
+          "question": {"type": "string", "description": "A question to clarify context, never a recommendation."},
+          "related_ids": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "disclaimer": {"const": "Synthetic data. Draft for clinician review; not a diagnosis or treatment recommendation."},
+    "provenance": {
+      "type": "object", "additionalProperties": false,
+      "required": ["run_id", "agent_version", "data_contract", "llm_models", "tool_calls", "audit_log_ref"],
+      "properties": {
+        "run_id": {"type": "string"},
+        "agent_version": {"type": "string"},
+        "data_contract": {"type": "string"},
+        "llm_models": {"type": "array", "items": {"type": "string"}},
+        "tool_calls": {"type": "array", "items": {
+          "type": "object", "additionalProperties": false,
+          "required": ["id", "tool", "params"],
+          "properties": {
+            "id": {"type": "string"},
+            "tool": {"type": "string"},
+            "params": {"type": "object"}
+          }
+        }},
+        "audit_log_ref": {"type": "string"}
+      }
+    },
+    "review": {
+      "type": "object", "additionalProperties": false,
+      "required": ["required", "reviewed_by", "reviewed_at_utc", "decision", "comments"],
+      "properties": {
+        "required": {"const": true},
+        "reviewed_by": {"type": ["string", "null"]},
+        "reviewed_at_utc": {"type": ["string", "null"], "format": "date-time"},
+        "decision": {"enum": [null, "accepted", "accepted_with_edits", "rejected"]},
+        "comments": {"type": ["string", "null"]}
+      }
+    }
+  },
+  "allOf": [{
+    "description": "Only a named human reviewer can move a report out of draft.",
+    "if": {"properties": {"status": {"enum": ["reviewed", "rejected"]}}},
+    "then": {"properties": {"review": {"properties": {
+      "reviewed_by": {"type": "string", "minLength": 1},
+      "reviewed_at_utc": {"type": "string"},
+      "decision": {"enum": ["accepted", "accepted_with_edits", "rejected"]}}}}},
+    "else": {"properties": {"review": {"properties": {"decision": {"const": null}}}}}
+  }],
+  "$defs": {
+    "metric": {
+      "type": "object", "additionalProperties": false,
+      "required": ["name", "value", "unit", "evidence_ref"],
+      "properties": {
+        "name": {"type": "string"},
+        "value": {"type": ["number", "null"]},
+        "unit": {"type": "string"},
+        "scope": {"type": "string", "description": "e.g. 'week', '2026-03-06', '6 of 7 days'"},
+        "evidence_ref": {"type": "string", "description": "Tool call that produced the value."}
+      }
+    },
+    "evidence": {
+      "type": "object", "additionalProperties": false,
+      "required": ["tool_call_id", "statement"],
+      "properties": {
+        "tool_call_id": {"type": "string"},
+        "statement": {"type": "string", "description": "What the data shows, with numbers copied from the tool output."},
+        "values": {"type": "object", "additionalProperties": {"type": ["number", "string", "null"]}}
+      }
+    }
+  }
+}

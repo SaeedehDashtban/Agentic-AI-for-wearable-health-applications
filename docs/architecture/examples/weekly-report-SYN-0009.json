@@ -1,0 +1,94 @@
+{
+  "schema_version": "1.0",
+  "report_id": "WR-SYN-0009-2026-03-02",
+  "status": "draft_pending_review",
+  "generated_at_utc": "2026-12-13T12:00:00Z",
+  "patient": {"patient_id": "SYN-0009", "age_band": "50-59", "sex": "F"},
+  "period": {"start_utc": "2026-03-02T00:00:00Z", "end_utc": "2026-03-09T00:00:00Z", "days": 7},
+  "overview": {
+    "attention_level": "urgent-review",
+    "summary": "One episode of heart rate around 140 bpm while at rest (no steps) on Monday 2 March, 10:00-10:40 UTC, lasting 40 minutes. Two consecutive medication doses on Saturday 7 March have no intake record. The Fitbit recorded no data on Friday 6 March from 00:00 to 10:00, so that day's resting heart rate is unavailable. Sleep (mean 7.2 h over 7 nights) and activity (mean 7029 steps/day) show no findings; Sunday's high heart rate occurred during a high-activity bout and is consistent with exercise.",
+    "key_metrics": [
+      {"name": "resting_hr_mean", "value": 65.3, "unit": "bpm", "scope": "6 of 7 days", "evidence_ref": "tc-02"},
+      {"name": "steps_daily_mean", "value": 7029, "unit": "steps/day", "scope": "week", "evidence_ref": "tc-02"},
+      {"name": "sleep_mean", "value": 7.2, "unit": "h", "scope": "7 nights", "evidence_ref": "tc-04"},
+      {"name": "medication_adherence", "value": 85.7, "unit": "%", "scope": "12 of 14 doses", "evidence_ref": "tc-05"},
+      {"name": "hr_coverage", "value": 91.3, "unit": "%", "scope": "week", "evidence_ref": "tc-03"}
+    ]
+  },
+  "domains": [
+    {"domain": "heart_rate", "status": "findings",
+     "metrics": [{"name": "resting_hr_mean", "value": 65.3, "unit": "bpm", "scope": "6 of 7 days", "evidence_ref": "tc-02"}],
+     "findings": [{"text": "Heart rate around 140 bpm for 40 minutes with 0 steps on Monday 2 March.", "evidence_refs": ["tc-06", "tc-07"], "related_anomaly_ids": ["A1"]}]},
+    {"domain": "activity", "status": "no_findings",
+     "metrics": [{"name": "steps_daily_mean", "value": 7029, "unit": "steps/day", "scope": "week", "evidence_ref": "tc-02"}],
+     "findings": [{"text": "Sunday 8 March: 14118 steps, including a bout of about 138 steps/min from 11:00 to 12:00 UTC with heart rate around 140 bpm, consistent with exercise; not flagged.", "evidence_refs": ["tc-02", "tc-08", "tc-09"]}]},
+    {"domain": "sleep", "status": "no_findings",
+     "metrics": [{"name": "sleep_mean", "value": 7.2, "unit": "h", "scope": "7 nights", "evidence_ref": "tc-04"}],
+     "findings": []},
+    {"domain": "medication", "status": "findings",
+     "metrics": [{"name": "medication_adherence", "value": 85.7, "unit": "%", "scope": "12 of 14 doses", "evidence_ref": "tc-05"}],
+     "findings": [{"text": "No intake recorded for the 08:00 and 20:00 doses on Saturday 7 March.", "evidence_refs": ["tc-05"], "related_anomaly_ids": ["A2"]}]},
+    {"domain": "stress_eda", "status": "no_findings",
+     "metrics": [{"name": "eda_daily_mean_range", "value": 1.73, "unit": "uS", "scope": "lowest daily mean (highest 1.8)", "evidence_ref": "tc-10"}],
+     "findings": []},
+    {"domain": "skin_temp", "status": "no_findings",
+     "metrics": [{"name": "skin_temp_daily_mean_range", "value": 33.59, "unit": "degC", "scope": "lowest daily mean (highest 33.75)", "evidence_ref": "tc-11"}],
+     "findings": []}
+  ],
+  "anomalies": [
+    {"anomaly_id": "A1", "type": "HIGH_HR_AT_REST", "severity": "urgent-review",
+     "start_utc": "2026-03-02T10:00:00Z", "end_utc": "2026-03-02T10:40:00Z",
+     "description": "Heart rate at or above 130 bpm for 40 consecutive minutes while no steps were recorded.",
+     "rule_id": "R-HR-REST-01",
+     "confidence": "high",
+     "evidence": [
+       {"tool_call_id": "tc-06", "statement": "40 one-minute heart-rate samples, mean 139.8 bpm, max 143 bpm.", "values": {"n_samples": 40, "hr_mean_bpm": 139.8, "hr_max_bpm": 143}},
+       {"tool_call_id": "tc-07", "statement": "0 steps in the same 40 minutes.", "values": {"steps_total": 0}},
+       {"tool_call_id": "tc-02", "statement": "Personal resting heart rate this week: 65.3 bpm.", "values": {"resting_hr_mean_bpm": 65.3}}
+     ],
+     "data_quality_caveat": null},
+    {"anomaly_id": "A2", "type": "MISSED_MEDICATION", "severity": "review",
+     "start_utc": "2026-03-07T08:00:00Z", "end_utc": "2026-03-07T20:00:00Z",
+     "description": "Two consecutive scheduled doses with no intake record.",
+     "rule_id": "R-MED-01",
+     "confidence": "high",
+     "evidence": [
+       {"tool_call_id": "tc-05", "statement": "Doses scheduled 2026-03-07 08:00 and 20:00 UTC have no taken time; 12 of 14 doses this week were recorded as taken.", "values": {"doses_scheduled": 14, "doses_taken": 12}}
+     ],
+     "data_quality_caveat": "Absence of an intake record may mean a logging gap rather than a missed dose."}
+  ],
+  "data_quality": [
+    {"issue_id": "DQ1", "type": "DATA_GAP", "device": "fitbit", "modalities": ["heart_rate", "steps"],
+     "start_utc": "2026-03-06T00:00:00Z", "end_utc": "2026-03-06T10:00:00Z", "coverage_pct": 55.3,
+     "impact": "Resting heart rate for Friday 6 March cannot be computed (night readings missing); Friday's step total (3942) is an undercount.",
+     "evidence_refs": ["tc-03"]}
+  ],
+  "questions_for_clinician": [
+    {"question": "Is anything known about the patient's activity or symptoms on Monday 2 March around 10:00-10:40 UTC, when heart rate was about 140 bpm at rest?", "related_ids": ["A1"]},
+    {"question": "Were the two Saturday doses missed, or taken without being logged?", "related_ids": ["A2"]},
+    {"question": "Was the Fitbit removed on purpose on Friday 6 March before 10:00 UTC?", "related_ids": ["DQ1"]}
+  ],
+  "disclaimer": "Synthetic data. Draft for clinician review; not a diagnosis or treatment recommendation.",
+  "provenance": {
+    "run_id": "run-2026-12-13-0001",
+    "agent_version": "0.1.0-design",
+    "data_contract": "sandbox v0",
+    "llm_models": ["gemini-3.6-flash"],
+    "tool_calls": [
+      {"id": "tc-01", "tool": "get_patient", "params": {"patient_id": "SYN-0009"}},
+      {"id": "tc-02", "tool": "get_daily_summary", "params": {"patient_id": "SYN-0009", "start": "2026-03-02T00:00:00Z", "end": "2026-03-09T00:00:00Z"}},
+      {"id": "tc-03", "tool": "get_coverage", "params": {"patient_id": "SYN-0009", "start": "2026-03-02T00:00:00Z", "end": "2026-03-09T00:00:00Z"}},
+      {"id": "tc-04", "tool": "get_sleep", "params": {"patient_id": "SYN-0009", "start": "2026-03-02T00:00:00Z", "end": "2026-03-09T00:00:00Z"}},
+      {"id": "tc-05", "tool": "get_medications", "params": {"patient_id": "SYN-0009", "start": "2026-03-02T00:00:00Z", "end": "2026-03-09T00:00:00Z"}},
+      {"id": "tc-06", "tool": "get_observations", "params": {"patient_id": "SYN-0009", "modality": "heart_rate", "start": "2026-03-02T10:00:00Z", "end": "2026-03-02T10:40:00Z"}},
+      {"id": "tc-07", "tool": "get_observations", "params": {"patient_id": "SYN-0009", "modality": "steps", "start": "2026-03-02T10:00:00Z", "end": "2026-03-02T10:40:00Z"}},
+      {"id": "tc-08", "tool": "get_observations", "params": {"patient_id": "SYN-0009", "modality": "heart_rate", "start": "2026-03-08T11:00:00Z", "end": "2026-03-08T12:00:00Z"}},
+      {"id": "tc-09", "tool": "get_observations", "params": {"patient_id": "SYN-0009", "modality": "steps", "start": "2026-03-08T11:00:00Z", "end": "2026-03-08T12:00:00Z"}},
+      {"id": "tc-10", "tool": "get_observations", "params": {"patient_id": "SYN-0009", "modality": "eda", "resolution": "1d", "start": "2026-03-02T00:00:00Z", "end": "2026-03-09T00:00:00Z"}},
+      {"id": "tc-11", "tool": "get_observations", "params": {"patient_id": "SYN-0009", "modality": "skin_temp", "resolution": "1d", "start": "2026-03-02T00:00:00Z", "end": "2026-03-09T00:00:00Z"}}
+    ],
+    "audit_log_ref": "logs/runs/run-2026-12-13-0001.jsonl"
+  },
+  "review": {"required": true, "reviewed_by": null, "reviewed_at_utc": null, "decision": null, "comments": null}
+}
