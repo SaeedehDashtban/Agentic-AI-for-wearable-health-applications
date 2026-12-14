@@ -1,0 +1,13 @@
+---
+name: tutorial.direct_summary
+version: 1
+description: M1 (a) direct generation, one prompt with all raw readings.
+variables: definitions, summary_format, data_csv
+---
+TASK: direct_summary
+Summarize this patient's week of heart-rate data (5-minute samples, empty = missing).
+${definitions}
+${summary_format}
+<data_csv>
+${data_csv}
+</data_csv>

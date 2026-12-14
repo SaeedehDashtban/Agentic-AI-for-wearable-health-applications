@@ -227,3 +227,5 @@ data/synthetic/*
 !data/synthetic/sample/
 # Sandbox audit logs
 logs/
+# Agent run outputs (local, synthetic; may contain raw sandbox data in saved states)
+outputs/

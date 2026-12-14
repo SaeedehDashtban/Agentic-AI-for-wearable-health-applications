@@ -12,12 +12,13 @@ import json
 from dataclasses import dataclass, field
 
 from agent.llm import LLMClient
+from agent.prompts import library as prompts
 from agent.prompts.hr_summary import DEFINITIONS, SUMMARY_FORMAT
 from agent.tools.hr_stats import WEEKDAYS, compute_stats, data_quality, detect_episodes
 from sandbox.synthetic_hr import to_csv
 
-SYSTEM = ("You summarize synthetic wearable data for a clinician. You support clinicians; "
-          "you never diagnose or prescribe.")
+# All prompt text lives in versioned templates: src/agent/prompts/templates/tutorial.*.prompt
+SYSTEM = prompts.text("tutorial.system", version=1)
 
 
 @dataclass
@@ -27,12 +28,8 @@ class RunResult:
 
 
 def direct_prompt(rows: list[dict]) -> str:
-    return (
-        "TASK: direct_summary\n"
-        "Summarize this patient's week of heart-rate data (5-minute samples, empty = missing).\n"
-        f"{DEFINITIONS}\n{SUMMARY_FORMAT}\n"
-        f"<data_csv>\n{to_csv(rows)}\n</data_csv>"
-    )
+    return prompts.text("tutorial.direct_summary", version=1, definitions=DEFINITIONS,
+                        summary_format=SUMMARY_FORMAT, data_csv=to_csv(rows))
 
 
 def direct_generation(rows: list[dict], llm: LLMClient) -> RunResult:
@@ -42,13 +39,8 @@ def direct_generation(rows: list[dict], llm: LLMClient) -> RunResult:
 
 
 def facts_prompt(facts: dict) -> str:
-    return (
-        "TASK: facts_summary\n"
-        "Write the weekly heart-rate summary using ONLY the facts below. Copy numbers exactly; "
-        "do not compute or invent any number.\n"
-        f"{DEFINITIONS}\n{SUMMARY_FORMAT}\n"
-        f"<facts_json>\n{json.dumps(facts, indent=2)}\n</facts_json>"
-    )
+    return prompts.text("tutorial.facts_summary", version=1, definitions=DEFINITIONS,
+                        summary_format=SUMMARY_FORMAT, facts_json=json.dumps(facts, indent=2))
 
 
 def decomposed_workflow(rows: list[dict], llm: LLMClient) -> RunResult:

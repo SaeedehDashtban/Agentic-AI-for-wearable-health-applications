@@ -1,0 +1,13 @@
+---
+name: tutorial.facts_summary
+version: 1
+description: M1 (b) workflow step 4, write the summary from computed facts only.
+variables: definitions, summary_format, facts_json
+---
+TASK: facts_summary
+Write the weekly heart-rate summary using ONLY the facts below. Copy numbers exactly; do not compute or invent any number.
+${definitions}
+${summary_format}
+<facts_json>
+${facts_json}
+</facts_json>

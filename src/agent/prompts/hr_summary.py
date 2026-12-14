@@ -6,25 +6,15 @@ number checker parse summaries deterministically.
 
 from __future__ import annotations
 
+from agent.prompts.library import text
+
+# The disclaimer is data checked by code (eval, guardrails), so it stays a constant here.
 DISCLAIMER = "Synthetic data. Draft for clinician review; not a diagnosis."
 
-DEFINITIONS = """Definitions:
-- Resting HR = mean of all readings between 00:00 and 06:00 over the week.
-- HIGH_HR_EPISODE = at least 30 consecutive minutes with HR >= 130 bpm.
-- LOW_HR_EPISODE = at least 30 consecutive minutes with HR < 40 bpm.
-- DATA_GAP = a day where fewer than 80% of the expected 5-minute readings are present."""
-
-SUMMARY_FORMAT = f"""Answer in exactly this format (no other text):
-Resting HR: <n> bpm
-Average HR: <n> bpm
-Max HR: <n> bpm (<Mon|Tue|Wed|Thu|Fri|Sat|Sun>)
-Flags:
-- HIGH_HR_EPISODE on <Day> at <HH:MM>: <minutes> min, peak <n> bpm
-- LOW_HR_EPISODE on <Day> at <HH:MM>: <minutes> min, lowest <n> bpm
-- DATA_GAP on <Day>: <pct>% coverage
-(one line per flag; write "- none" if there are no flags)
-Data quality: <k>/<days> days with at least 80% coverage
-Note: {DISCLAIMER}"""
+# Prompt fragments live in versioned templates (src/agent/prompts/templates/); these names are
+# kept so existing imports keep working.
+DEFINITIONS = text("tutorial.definitions", version=1)
+SUMMARY_FORMAT = text("tutorial.summary_format", version=1, disclaimer=DISCLAIMER)
 
 
 def render_summary(facts: dict) -> str:

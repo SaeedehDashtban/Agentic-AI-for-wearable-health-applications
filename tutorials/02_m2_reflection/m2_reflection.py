@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "01_m1_agentic_work
 
 from agent.guardrails.number_check import check_summary_numbers, format_feedback  # noqa: E402
 from agent.llm import LLMClient  # noqa: E402
+from agent.prompts import library as prompts  # noqa: E402
 from agent.prompts.hr_summary import DEFINITIONS, SUMMARY_FORMAT  # noqa: E402
 from agent.tools.hr_stats import build_facts  # noqa: E402
 from m1_workflows import SYSTEM, RunResult, decomposed_workflow, direct_generation  # noqa: E402
@@ -23,25 +24,13 @@ from sandbox.synthetic_hr import to_csv  # noqa: E402
 
 
 def critique_prompt(draft: str, source_block: str) -> str:
-    return (
-        "TASK: critique\n"
-        "Review the draft weekly heart-rate summary against the source. Check every number, "
-        "every flag, and the required format. List each problem on its own line as\n"
-        '- Line "<exact line>": <problem> [fix: <old> -> <new>]\n'
-        'or answer exactly "ISSUES: none".\n'
-        f"{DEFINITIONS}\n{SUMMARY_FORMAT}\n"
-        f"<draft>\n{draft}\n</draft>\n{source_block}"
-    )
+    return prompts.text("tutorial.critique", version=1, definitions=DEFINITIONS,
+                        summary_format=SUMMARY_FORMAT, draft=draft, source_block=source_block)
 
 
 def revise_prompt(draft: str, feedback: str) -> str:
-    return (
-        "TASK: revise\n"
-        "Revise the draft using the feedback. Change only what the feedback identifies; keep "
-        "the exact output format.\n"
-        f"{SUMMARY_FORMAT}\n"
-        f"<draft>\n{draft}\n</draft>\n<feedback>\n{feedback}\n</feedback>"
-    )
+    return prompts.text("tutorial.revise", version=1, summary_format=SUMMARY_FORMAT,
+                        draft=draft, feedback=feedback)
 
 
 def self_reflection(draft: str, source_block: str, llm: LLMClient) -> RunResult:
@@ -72,11 +61,11 @@ def external_feedback_reflection(draft: str, facts: dict, llm: LLMClient,
 # ---- Pipelines used by the eval -------------------------------------------------------------
 
 def csv_block(rows: list[dict]) -> str:
-    return f"<data_csv>\n{to_csv(rows)}\n</data_csv>"
+    return prompts.text("tutorial.source_csv", version=1, data_csv=to_csv(rows))
 
 
 def facts_block(facts: dict) -> str:
-    return f"<facts_json>\n{json.dumps(facts, indent=2)}\n</facts_json>"
+    return prompts.text("tutorial.source_facts", version=1, facts_json=json.dumps(facts, indent=2))
 
 
 def direct_then_self(rows, llm) -> str:

@@ -1,0 +1,16 @@
+---
+name: tutorial.critique
+version: 1
+description: M2 self-reflection critic, same model, same source as the generator.
+variables: definitions, summary_format, draft, source_block
+---
+TASK: critique
+Review the draft weekly heart-rate summary against the source. Check every number, every flag, and the required format. List each problem on its own line as
+- Line "<exact line>": <problem> [fix: <old> -> <new>]
+or answer exactly "ISSUES: none".
+${definitions}
+${summary_format}
+<draft>
+${draft}
+</draft>
+${source_block}

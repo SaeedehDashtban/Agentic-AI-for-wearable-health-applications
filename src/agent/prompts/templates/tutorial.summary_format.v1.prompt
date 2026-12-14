@@ -1,0 +1,17 @@
+---
+name: tutorial.summary_format
+version: 1
+description: Fixed output format of the M1/M2 tutorial weekly heart-rate summary.
+variables: disclaimer
+---
+Answer in exactly this format (no other text):
+Resting HR: <n> bpm
+Average HR: <n> bpm
+Max HR: <n> bpm (<Mon|Tue|Wed|Thu|Fri|Sat|Sun>)
+Flags:
+- HIGH_HR_EPISODE on <Day> at <HH:MM>: <minutes> min, peak <n> bpm
+- LOW_HR_EPISODE on <Day> at <HH:MM>: <minutes> min, lowest <n> bpm
+- DATA_GAP on <Day>: <pct>% coverage
+(one line per flag; write "- none" if there are no flags)
+Data quality: <k>/<days> days with at least 80% coverage
+Note: ${disclaimer}

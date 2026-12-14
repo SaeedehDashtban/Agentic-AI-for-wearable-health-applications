@@ -1,0 +1,9 @@
+---
+name: tutorial.source_facts
+version: 1
+description: M2 source block, computed facts as JSON (what the workflow writer saw).
+variables: facts_json
+---
+<facts_json>
+${facts_json}
+</facts_json>

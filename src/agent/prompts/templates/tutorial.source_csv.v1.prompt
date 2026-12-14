@@ -1,0 +1,9 @@
+---
+name: tutorial.source_csv
+version: 1
+description: M2 source block, raw readings as CSV (what the direct generator saw).
+variables: data_csv
+---
+<data_csv>
+${data_csv}
+</data_csv>
