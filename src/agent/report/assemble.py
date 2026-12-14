@@ -140,6 +140,11 @@ def build_report(state: AgentState, max_questions: int, audit_ref: str = "",
     for d in report["domains"]:
         for k, f in enumerate(d["findings"]):
             f["text"] = narrative["findings"].get(f"{d['domain']}[{k}]", f["text"])
+    if state.knowledge is not None:  # P2 only (ADR 0021): cited background, history, relations
+        from agent.report.knowledge import section_from_state
+
+        report["schema_version"] = "2.0"
+        report["knowledge"] = section_from_state(state.knowledge, state.relations)
     return report
 
 

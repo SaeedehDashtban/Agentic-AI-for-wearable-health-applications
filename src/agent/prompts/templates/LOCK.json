@@ -1,8 +1,10 @@
 {
   "agent.investigate@v1": "17d28cc3b161a14e3dfeb2d862a6c37ca8b1a5132056e8cb8df0d331de3354f8",
   "agent.revise_narrative@v1": "d66d495d7458918e084e4bb19d6d1158f23306ed9d7913808dd2a9bd7dfed22f",
+  "agent.revise_narrative@v2": "5f63802267568bba6efb5715819543fa690b7349119ffc3cbfcd7821596844f1",
   "agent.system@v1": "4ee0e68f0572c6e3af980894741883bc6785366522f6fc0c95d83682da04c2c2",
   "agent.write_narrative@v1": "8d0260854ff1b5eb60f6dc15eaa4e85ed05f138da426cac35d3dfca352b06710",
+  "agent.write_narrative@v2": "f15704ee6ee58e4ac0e207ced9c0c59e873b9dfdf9292ae80efb1f2e879c2ff6",
   "tutorial.critique@v1": "148774179f51ce0ed7e78e3e5defacd2ca65847966bde8e39be44cf863ab55fd",
   "tutorial.definitions@v1": "3ea6b6e280eb6057dc7dcfa0a1e7dd1465d5283d20075df8509a5c796e3a2e15",
   "tutorial.direct_summary@v1": "ac05453587c3dc447c22aee8f5fefb8b2d1c30375d1ec7924d18120e72f01641",

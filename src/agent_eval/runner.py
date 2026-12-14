@@ -126,7 +126,9 @@ def _narrative_units(report: dict) -> int:
 
 
 def run_patient(pid: str, start: datetime, client, condition: str, cohort_dir: Path,
-                out_dir: Path, model: str | None = None) -> RunResult:
+                out_dir: Path, model: str | None = None, mode: str = "p1",
+                knowledge=None) -> RunResult:
+    """``mode``/``knowledge``: P1 (default) or P2 with the given KnowledgeServices (ADR 0021)."""
     cond = CONDITIONS[condition]
     run_id = f"eval-{condition}-{pid}-{start:%G-W%V}"
     run_dir = out_dir / pid
@@ -134,9 +136,10 @@ def run_patient(pid: str, start: datetime, client, condition: str, cohort_dir: P
     if audit.path and audit.path.exists():
         audit.path.unlink()  # a re-run replaces the previous trace
     llm = make_llm(cond["llm"], model)
-    ctx = RunContext(registry=build_restricted_registry(client, audit=audit), audit=audit,
-                     rules=load_rules(), llm=llm, run_dir=run_dir,
-                     investigate=cond["investigate"])
+    registry = build_restricted_registry(client, audit=audit)
+    registry.knowledge = knowledge if mode == "p2" else None
+    ctx = RunContext(registry=registry, audit=audit, rules=load_rules(), llm=llm,
+                     run_dir=run_dir, investigate=cond["investigate"], mode=mode)
     state = AgentState(config=RunConfig(
         run_id=run_id, patient_id=pid, window_start=start, window_end=start + timedelta(days=7),
         llm_enabled=llm is not None, max_tool_calls=config.MAX_TOOL_CALLS,
@@ -162,7 +165,8 @@ def run_patient(pid: str, start: datetime, client, condition: str, cohort_dir: P
     if report:
         final_issues = [{"check": i.check, "kind": i.kind, "location": i.location,
                          "message": i.message}
-                        for i in run_checks(report, state.attention_level, state.notable_events)]
+                        for i in run_checks(report, state.attention_level, state.notable_events,
+                                           knowledge=state.knowledge)]
         cited = _cited_ids(report)
     ok_ids = {r.id for r in state.tool_calls if r.status in ("ok", "no_data")}
     replayed, identical = _replay(state, set(cited), client)

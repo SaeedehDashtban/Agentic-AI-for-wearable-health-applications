@@ -47,6 +47,7 @@ class KnowledgeConfig(_Strict):
     store_path: Path
     store_host: str
     store_port: int
+    min_score: float = Field(default=0.0, ge=-1.0, le=1.0)
     chunking: ChunkingConfig
     collections: dict[str, CollectionConfig]
 

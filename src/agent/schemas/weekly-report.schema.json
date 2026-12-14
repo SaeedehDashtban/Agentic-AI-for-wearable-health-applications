@@ -9,7 +9,8 @@
                "overview", "domains", "anomalies", "data_quality", "questions_for_clinician",
                "disclaimer", "provenance", "review"],
   "properties": {
-    "schema_version": {"const": "1.0"},
+    "schema_version": {"enum": ["1.0", "2.0"],
+                       "description": "1.0 = Prototype 1; 2.0 = Prototype 2 (adds `knowledge`, ADR 0021)"},
     "report_id": {"type": "string"},
     "status": {"enum": ["draft_pending_review", "reviewed", "rejected"],
                "description": "Every report starts as a draft; only a human reviewer changes it."},
@@ -137,6 +138,49 @@
         "audit_log_ref": {"type": "string"}
       }
     },
+    "knowledge": {
+      "description": "P2 only (ADR 0021): references retrieved through restricted tools, the patient's earlier accepted weeks, cited explanations and cross-domain relations. Citations in texts are [kb:...]/[hist:...] ids, rendered as [source, section].",
+      "type": "object", "additionalProperties": false,
+      "required": ["status", "reason", "corpus_versions", "references", "history", "explanations", "relations"],
+      "properties": {
+        "status": {"enum": ["ok", "unavailable"]},
+        "reason": {"type": ["string", "null"]},
+        "corpus_versions": {"type": "object", "additionalProperties": {"type": "string"}},
+        "references": {"type": "array", "items": {
+          "type": "object", "additionalProperties": false,
+          "required": ["ref_id", "collection", "title", "source", "section", "doc_version"],
+          "properties": {
+            "ref_id": {"type": "string", "pattern": "^kb:"},
+            "collection": {"type": "string"}, "title": {"type": "string"},
+            "source": {"type": "string"}, "section": {"type": "string"},
+            "doc_version": {"type": "integer", "minimum": 1}}}},
+        "history": {"type": "array", "items": {
+          "type": "object", "additionalProperties": false,
+          "required": ["ref_id", "week", "record_type", "review_source"],
+          "properties": {
+            "ref_id": {"type": "string", "pattern": "^hist:"},
+            "week": {"type": "string", "pattern": "^\\d{4}-W\\d{2}$"},
+            "record_type": {"enum": ["summary", "anomaly", "data_quality"]},
+            "review_source": {"enum": ["clinician", "simulated"]}}}},
+        "explanations": {"type": "array", "items": {
+          "type": "object", "additionalProperties": false,
+          "required": ["target", "text", "citations"],
+          "properties": {
+            "target": {"type": "string", "pattern": "^(A|DQ)\\d+$"},
+            "text": {"type": "string", "minLength": 1, "maxLength": 1500},
+            "citations": {"type": "array", "items": {"$ref": "#/$defs/citation"}}}}},
+        "relations": {"type": "array", "items": {
+          "type": "object", "additionalProperties": false,
+          "required": ["relation_id", "ids", "kind", "facts", "text", "citations"],
+          "properties": {
+            "relation_id": {"type": "string", "pattern": "^R\\d+$"},
+            "ids": {"type": "array", "items": {"type": "string"}, "minItems": 2, "maxItems": 2},
+            "kind": {"enum": ["overlap", "same_day"]},
+            "facts": {"type": "string"},
+            "text": {"type": "string", "minLength": 1, "maxLength": 1500},
+            "citations": {"type": "array", "items": {"$ref": "#/$defs/citation"}}}}}
+      }
+    },
     "review": {
       "type": "object", "additionalProperties": false,
       "required": ["required", "reviewed_by", "reviewed_at_utc", "decision", "comments"],
@@ -159,6 +203,7 @@
     "else": {"properties": {"review": {"properties": {"decision": {"const": null}}}}}
   }],
   "$defs": {
+    "citation": {"type": "string", "pattern": "^(kb|hist):[^\\s\\]]+$"},
     "metric": {
       "type": "object", "additionalProperties": false,
       "required": ["name", "value", "unit", "evidence_ref"],

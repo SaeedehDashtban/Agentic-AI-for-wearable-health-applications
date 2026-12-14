@@ -55,6 +55,7 @@ class RunContext:
     max_questions: int = config.MAX_QUESTIONS
     llm_down: bool = False
     llm_trace: list[dict] = field(default_factory=list)
+    mode: str = config.MODE  # "p1" | "p2" (ADR 0021); p2 needs registry.knowledge
 
     @property
     def llm_available(self) -> bool:
@@ -115,6 +116,7 @@ def _nodes() -> list[NodeSpec]:
     from agent.nodes.detect_anomalies import detect_anomalies
     from agent.nodes.investigate import investigate
     from agent.nodes.load_patient_week import load_patient_week
+    from agent.nodes.p2_nodes import relate_findings, retrieve_context
     from agent.nodes.report_nodes import (
         assemble_report,
         fallback_narrative,
@@ -142,6 +144,10 @@ def _nodes() -> list[NodeSpec]:
         NodeSpec("investigate", investigate, frozenset({"data_quality"}),
                  frozenset({"observations", "candidate_questions", "tool_calls",
                             "llm_models_used"}), needs_tools=True),
+        NodeSpec("relate_findings", relate_findings, frozenset({"data_quality"}),
+                 frozenset({"relations", "knowledge", "tool_calls"}), needs_tools=True),
+        NodeSpec("retrieve_context", retrieve_context, frozenset({"data_quality"}),
+                 frozenset({"knowledge", "tool_calls"}), needs_tools=True),
         NodeSpec("assemble_report", assemble_report, frozenset({"week", "data_quality"}),
                  frozenset({"report"})),
         NodeSpec("write_narrative", write_narrative, frozenset({"report"}),
@@ -249,6 +255,11 @@ def run_week(state: AgentState, ctx: RunContext, until: str | None = None) -> Ag
             state = step("investigate", state)
         else:
             route("skip_investigate", llm=ctx.llm_available, enabled=ctx.investigate)
+
+        if ctx.mode == "p2":  # ADR 0021: cross-domain relations + cited background (code only)
+            route("p2_retrieval", knowledge=bool(getattr(ctx.registry, "knowledge", None)))
+            state = step("relate_findings", state)
+            state = step("retrieve_context", state)
 
         state = step("assemble_report", state)
         max_attempts = state.config.max_narrative_attempts

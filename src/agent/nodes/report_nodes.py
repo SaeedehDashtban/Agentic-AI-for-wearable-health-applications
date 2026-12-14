@@ -25,12 +25,17 @@ def assemble_report(state: AgentState, ctx: RunContext) -> dict:
 def fallback_narrative(state: AgentState, ctx: RunContext) -> dict:
     """Template narrative from report facts only (no LLM). Passes the guardrail by construction."""
     report = apply_narrative(state.report, template_narrative(state.report, ctx.max_questions))
+    if state.knowledge is not None:  # P2: template (extractive, cited) background texts
+        from agent.report.knowledge import section_from_state
+
+        report["knowledge"] = section_from_state(state.knowledge, state.relations)
     report["provenance"]["llm_models"] = sorted(set(state.llm_models_used))
     return {"report": report, "narrative_source": "fallback"}
 
 
 def guardrail_check(state: AgentState, ctx: RunContext) -> dict:
-    issues = run_checks(state.report, state.attention_level, state.notable_events)
+    issues = run_checks(state.report, state.attention_level, state.notable_events,
+                        knowledge=state.knowledge)
     ctx.audit.write("guardrail", passed=not issues, issues=[
         {"check": i.check, "kind": i.kind, "location": i.location, "message": i.message}
         for i in issues[:20]], narrative_source=state.narrative_source,

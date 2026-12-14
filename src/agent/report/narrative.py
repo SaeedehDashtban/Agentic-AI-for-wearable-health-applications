@@ -133,12 +133,17 @@ def fallback_narrative(report: dict, limit: int) -> dict:
 
 
 def extract_narrative(report: dict) -> dict:
-    return {
+    out = {
         "summary": report["overview"]["summary"],
         "findings": {f"{d['domain']}[{k}]": f["text"]
                      for d in report["domains"] for k, f in enumerate(d["findings"])},
         "questions": copy.deepcopy(report["questions_for_clinician"]),
     }
+    if report.get("knowledge"):  # P2: explanation and relation texts are narrative too
+        from agent.report.knowledge import extract_texts
+
+        out |= extract_texts(report)
+    return out
 
 
 def apply_narrative(report: dict, narrative: dict) -> dict:
@@ -158,4 +163,8 @@ def apply_narrative(report: dict, narrative: dict) -> dict:
             {"question": str(q.get("question", "")),
              "related_ids": [str(x) for x in q.get("related_ids", [])]}
             for q in narrative["questions"] if isinstance(q, dict)]
+    if out.get("knowledge"):
+        from agent.report.knowledge import apply_texts
+
+        apply_texts(out, narrative)
     return out

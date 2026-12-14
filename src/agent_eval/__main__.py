@@ -1,7 +1,7 @@
 """python -m agent_eval run [--cohort data/synthetic/default]
         [--stress-cohort data/synthetic/stress]
         [--condition A|B|C|S] [--week 2026-W10] [--out eval/reports/prototype1.md]
-        [--runs-dir eval/runs] [--patients ...] [--model gemini-...]
+        [--runs-dir eval/runs] [--patients ...] [--model gemini-...] [--mode p1|p2]
 
 Runs the full agent on every patient of a generated cohort, compares the reports with the
 generator's labels and writes <out>.md and <out>.json (the JSON is the machine-readable baseline
@@ -24,11 +24,12 @@ from agent_eval.runner import CONDITIONS, RunResult, run_patient
 
 
 def evaluate(cohort: Path, condition: str, start, runs_dir: Path, patients=None,
-             model=None) -> list[RunResult]:
+             model=None, mode: str = "p1", knowledge=None) -> list[RunResult]:
     client = LocalTechnohealthClient(str(cohort))
     out = []
     for pid in patients or client.list_patients():
-        res = run_patient(pid, start, client, condition, cohort, runs_dir, model)
+        res = run_patient(pid, start, client, condition, cohort, runs_dir, model, mode,
+                          knowledge)
         print(f"  {pid}: {res.status}, matched {len(res.match.matched)}, missed "
               f"{len(res.match.missed)}, spurious {len(res.match.spurious)}, "
               f"{res.wall_s:.2f}s", file=sys.stderr)
@@ -58,6 +59,8 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--patients", nargs="*")
     r.add_argument("--model", help="pinned Gemini model for B/C (default: config)")
     r.add_argument("--title", default="Prototype 1 evaluation (baseline)")
+    r.add_argument("--mode", choices=["p1", "p2"], default="p1",
+                   help="graph to evaluate (ADR 0021); p2 needs the knowledge base index")
     args = p.parse_args(argv)
 
     cohort = Path(args.cohort)
@@ -66,14 +69,21 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     start, out = parse_week(args.week), Path(args.out)
     base = Path(args.runs_dir) / f"{out.stem}_{args.condition}"
-    print(f"{cohort} (condition {args.condition})", file=sys.stderr)
+    knowledge = None
+    if args.mode == "p2":
+        from knowledge.services import build_knowledge_services
+
+        knowledge = build_knowledge_services()
+        if not knowledge.available:
+            print(f"warning: knowledge base unavailable: {knowledge.reason}", file=sys.stderr)
+    print(f"{cohort} (condition {args.condition}, mode {args.mode})", file=sys.stderr)
     main_res = evaluate(cohort, args.condition, start, base / cohort.name, args.patients,
-                        args.model)
+                        args.model, args.mode, knowledge)
     stress_res = None
     if stress:
         print(f"{stress} (condition {args.condition})", file=sys.stderr)
         stress_res = evaluate(stress, args.condition, start, base / stress.name, None,
-                              args.model)
+                              args.model, args.mode, knowledge)
     main_sum = summarize(main_res)
     stress_sum = summarize(stress_res) if stress_res else None
     generated = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
@@ -86,6 +96,7 @@ def main(argv: list[str] | None = None) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(md)
     meta = {"generated": generated, "week": f"{start:%G-W%V}", "condition": args.condition,
+            "mode": args.mode,
             "cohort": str(cohort), "stress_cohort": str(stress) if stress else None}
     failures = [f.as_dict() for rr in (main_res + (stress_res or [])) for f in rr.failures]
     out.with_suffix(".json").write_text(json.dumps(

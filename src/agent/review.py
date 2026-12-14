@@ -58,7 +58,8 @@ def finalize(run_dir: Path, decision: str, reviewer: str, edits: dict | None = N
     warnings: list[str] = []
     if edits:
         report = apply_narrative(report, edits)
-        issues = run_checks(report, state.attention_level, state.notable_events)
+        issues = run_checks(report, state.attention_level, state.notable_events,
+                            knowledge=state.knowledge)
         warnings = [f"{i.check} at {i.location}: {i.message}" for i in issues
                     if i.check in ("schema", "forbidden_terms", "numbers")]
     report["status"] = "rejected" if decision == "rejected" else "reviewed"

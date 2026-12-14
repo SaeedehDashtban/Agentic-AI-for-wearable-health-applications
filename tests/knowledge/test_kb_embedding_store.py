@@ -119,3 +119,13 @@ def test_store_drop_and_empty_query(chroma):
 def test_telemetry_is_off():
     store = ChromaStore("ephemeral")
     assert store._client.get_settings().anonymized_telemetry is False
+
+
+def test_reads_never_create_collections(chroma):
+    """Querying a patient without history must not leave an empty collection behind."""
+    assert chroma.query("patient_history__SYN-0101", [1.0, 0.0, 0.0], k=3) == []
+    assert chroma.count("patient_history__SYN-0101") == 0
+    assert chroma.docs("patient_history__SYN-0101") == {}
+    assert chroma.get_info("patient_history__SYN-0101") == {}
+    assert chroma.delete_doc("patient_history__SYN-0101", "2026-W09") == 0
+    assert chroma._existing("patient_history__SYN-0101") is None

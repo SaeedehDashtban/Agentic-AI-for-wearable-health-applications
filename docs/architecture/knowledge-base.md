@@ -26,7 +26,7 @@
   - The shared `search()` refuses `patient_history__*` collections.
   - Tests: every ordered pair of the 10 patients (90 pairs), each queried with the other patient's own record texts; a tampering test; a mutation check showed the tests fail when isolation is removed.
 - **Bootstrap:** `python -m knowledge.history backfill` runs the agent with the LLM off on the 4 prior weeks, and finalizes each with a **simulated review** (`reviewer = simulated-review`, `review_source = simulated`; record text says "(simulated review)"). It deliberately rejects SYN-0009 W07, which is therefore absent. Result: 39 weeks stored, 1 rejected; every injected history event was detected and stored.
-- **Not yet:** using history inside the agent's report (`retrieve_context`, D-9, `[hist:]` citations). That is week 10 (architecture-v2 §5). Like the shared collections, history search always returns its k nearest records, so the min-score calibration in week 9 applies here too.
+- **Used in the agent (P2, ADR 0021):** `retrieve_context` cites earlier weeks with the same rule as `[hist:...]` (rendered `[Patient history, <week>]`) through the tool `get_patient_history`, whose schema has no patient field. Still open: D-9 and "compared with previous weeks" metrics (week 10), and min-score calibration (week 9).
 
 **Differences from the text below:**
 - **Sources** live in `data/kb_sources/<collection>/`, with a **`MANIFEST.toml`** (TOML instead of YAML, so Python reads it without an extra library) and a **`LOCK.json` per collection**. `agent_rules` and `platform_docs` are committed. `clinical_guidelines` commits only its manifest and lock; source files stay local until licences are confirmed.

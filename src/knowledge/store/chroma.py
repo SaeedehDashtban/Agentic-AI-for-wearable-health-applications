@@ -49,6 +49,15 @@ class ChromaStore:
         return self._client.get_or_create_collection(
             name, configuration={"hnsw": {"space": "cosine"}}, embedding_function=None)
 
+    def _existing(self, name: str):
+        """Read paths: never create a collection as a side effect (None if absent)."""
+        if not re.match(COLLECTION_NAME_RE, name):
+            raise ValueError(f"invalid collection name {name!r}")
+        try:
+            return self._client.get_collection(name, embedding_function=None)
+        except Exception:  # noqa: BLE001 - absent collection
+            return None
+
     # -- interface --
     def upsert(self, collection: str, records: list[Record]) -> None:
         if not records:
@@ -62,14 +71,19 @@ class ChromaStore:
         self._dim[collection] = len(records[0].vector)
 
     def delete_doc(self, collection: str, doc_id: str) -> int:
-        col = self._col(collection)
+        col = self._existing(collection)
+        if col is None:
+            return 0
         ids = col.get(where={"doc_id": doc_id}, include=[])["ids"]
         if ids:
             col.delete(ids=ids)
         return len(ids)
 
     def docs(self, collection: str) -> dict[str, DocState]:
-        got = self._col(collection).get(where={"kind": "chunk"}, include=["metadatas"])
+        col = self._existing(collection)
+        if col is None:
+            return {}
+        got = col.get(where={"kind": "chunk"}, include=["metadatas"])
         states: dict[str, DocState] = {}
         for md in got["metadatas"] or []:
             d = md["doc_id"]
@@ -79,14 +93,14 @@ class ChromaStore:
         return states
 
     def count(self, collection: str) -> int:
-        col = self._col(collection)
-        return len(col.get(where={"kind": "chunk"}, include=[])["ids"])
+        col = self._existing(collection)
+        return 0 if col is None else len(col.get(where={"kind": "chunk"}, include=[])["ids"])
 
     def query(self, collection: str, vector: list[float], k: int,
               where: dict | None = None) -> list[Hit]:
-        col = self._col(collection)
+        col = self._existing(collection)
         n = self.count(collection)
-        if n == 0 or k <= 0:
+        if col is None or n == 0 or k <= 0:
             return []
         clause = {"kind": "chunk"} if not where else {"$and": [{"kind": "chunk"}, where]}
         res = col.query(query_embeddings=[vector], n_results=min(k, n), where=clause,
@@ -96,7 +110,10 @@ class ChromaStore:
                                             res["metadatas"][0], res["distances"][0], strict=True)]
 
     def get_info(self, collection: str) -> dict:
-        got = self._col(collection).get(ids=[INFO_ID], include=["documents"])
+        col = self._existing(collection)
+        if col is None:
+            return {}
+        got = col.get(ids=[INFO_ID], include=["documents"])
         return json.loads(got["documents"][0]) if got["ids"] else {}
 
     def set_info(self, collection: str, info: dict) -> None:

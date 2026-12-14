@@ -77,7 +77,7 @@ class Facts:
             self.items.append((parse_iso(i["start_utc"]), parse_iso(i["end_utc"]), i["issue_id"]))
         self.ids = {x[2] for x in self.items} | {t["id"] for t in
                                                  report["provenance"]["tool_calls"]}
-        skip = {"summary", "text", "question"}
+        skip = {"summary", "text", "question", "knowledge"}  # P2 section: checked separately
         self._walk(report, skip)
         # Notable (non-flagged) events are produced by code but have no structured slot in the
         # report schema; their times/numbers are facts too.
@@ -194,7 +194,17 @@ def check_text(text: str, location: str, facts: Facts) -> list[GuardrailIssue]:
     return issues
 
 
-def run_checks(report: dict, attention_level: str | None, notable=()) -> list[GuardrailIssue]:
+def _plain(text: str) -> str:
+    """Narrative text without [kb:...]/[hist:...] citation ids (no-op for P1 reports)."""
+    from agent.report.knowledge import CITE_RE
+
+    return CITE_RE.sub(" ", text)
+
+
+def run_checks(report: dict, attention_level: str | None, notable=(),
+               knowledge=None) -> list[GuardrailIssue]:
+    """``knowledge`` (P2): the run's KnowledgeContext, needed to check citations against the
+    retrieved passages. P1 reports have no ``knowledge`` section and are checked as before."""
     issues: list[GuardrailIssue] = []
     # ---- structural ----
     for err in jsonschema.Draft202012Validator(report_schema()).iter_errors(report):
@@ -222,10 +232,11 @@ def run_checks(report: dict, attention_level: str | None, notable=()) -> list[Gu
 
     # ---- narrative ----
     summary = report["overview"]["summary"]
-    issues += check_text(summary, "overview.summary", facts)
+    issues += check_text(_plain(summary), "overview.summary", facts)
     for d in report["domains"]:
         for k, f in enumerate(d["findings"]):
-            issues += check_text(f["text"], f"domains.{d['domain']}.findings[{k}].text", facts)
+            issues += check_text(_plain(f["text"]), f"domains.{d['domain']}.findings[{k}].text",
+                                 facts)
     qs = report["questions_for_clinician"]
     if len(qs) > config.MAX_QUESTIONS:
         issues.append(_issue("questions", NARRATIVE, "questions",
@@ -241,7 +252,7 @@ def run_checks(report: dict, attention_level: str | None, notable=()) -> list[Gu
         bad = [r for r in q["related_ids"] if r not in facts.ids]
         if bad:
             issues.append(_issue("citations", NARRATIVE, loc, f"unknown related ids {bad}"))
-        issues += check_text(text, loc, facts)
+        issues += check_text(_plain(text), loc, facts)
     low = summary.lower()
     for a in report["anomalies"]:
         if a["severity"] == "info":
@@ -258,4 +269,8 @@ def run_checks(report: dict, attention_level: str | None, notable=()) -> list[Gu
             if day[:3].lower() not in low or not any(w in low for w in GAP_WORDS):
                 issues.append(_issue("omission", NARRATIVE, "overview.summary",
                                      f"summary must mention data gap {i['issue_id']} ({day})"))
+    if report.get("knowledge"):
+        from agent.report.knowledge import check_knowledge
+
+        issues += check_knowledge(report, knowledge, facts, check_text)
     return issues

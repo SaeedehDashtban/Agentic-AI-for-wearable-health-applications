@@ -114,7 +114,12 @@ def simulated_agent_llm(prompt: str) -> str:
     if task == "write_narrative":
         facts = _json_block(prompt, "facts_json")
         limit = int(re.search(r"At most (\d+) questions", prompt).group(1))
-        return _json.dumps(fallback_narrative(facts, limit))
+        narrative = fallback_narrative(facts, limit)
+        if facts.get("knowledge"):  # P2: keep the extractive, cited background texts
+            from agent.report.knowledge import extract_texts
+
+            narrative |= extract_texts(facts)
+        return _json.dumps(narrative)
     if task == "revise_narrative":
         draft = _json_block(prompt, "draft_json")
         hints = re.findall(r"\[fix: (\S+) -> (\S+)\]", _block(prompt, "issues") or "")

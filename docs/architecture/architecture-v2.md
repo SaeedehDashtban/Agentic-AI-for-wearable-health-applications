@@ -6,6 +6,7 @@
   - [aws-gap-analysis.md](aws-gap-analysis.md): the gap table this design closes.
   - [aws-reference.md](aws-reference.md): the AWS layer names used below.
 - **Decisions:** [ADR 0012](../decisions/0012-knowledge-base.md) to [ADR 0017](../decisions/0017-evaluation-v2-and-ci-gates.md); knowledge-base details in [ADR 0018](../decisions/0018-chunking-strategy.md)–[0020](../decisions/0020-vector-store.md).
+- **Implemented 2026-12-14 (ADR 0021):** retrieval tools `search_guidelines` / `get_patient_history`, the nodes `relate_findings` and `retrieve_context`, report schema 2.0 with cited background (`[source, section]`), and the guardrail checks `kb_citations`, `uncited_claim` and `kb_numbers`. Choose P2 with `--mode p2`; **P1 stays the default** and is fingerprint-tested.
 - **Amended 2026-12-14:** the knowledge base is specified in full in [knowledge-base.md](knowledge-base.md), which takes precedence over §3 and §4.1 below where they differ. Its graph (knowledge-base.md §9) replaces the §3 diagram: `retrieve_context` performs three retrievals (explain, define, recall history), and `finalize` writes accepted weeks into `patient_history__<id>`.
 
 ---

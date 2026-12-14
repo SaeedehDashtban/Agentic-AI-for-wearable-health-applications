@@ -27,6 +27,7 @@ from agent.audit import AuditLog
 from agent.tools.base import Tool, ToolCallRecord, ToolContext, ToolResult, WeekCache
 from agent.tools.data_tools import DATA_TOOLS
 from agent.tools.investigation_tools import INVESTIGATION_TOOLS
+from agent.tools.knowledge_tools import KNOWLEDGE_TOOLS
 from agent.tools.models import ToolError, ToolErrorCode
 from agent.tools.technohealth import TechnohealthError
 
@@ -45,6 +46,9 @@ DEFAULT_GRANTS: dict[str, frozenset[str]] = {
         }
     ),
     "investigate": frozenset({"get_signal_window"}),
+    # P2 (ADR 0021): retrieval is called by CODE nodes only; the LLM never gets these tools.
+    "retrieve_context": frozenset({"search_guidelines", "get_patient_history"}),
+    "relate_findings": frozenset({"search_guidelines", "get_patient_history"}),
 }
 
 _HTTP_TO_CODE = {
@@ -101,11 +105,13 @@ class ToolRegistry:
         }
         self.budgets = dict(config.TOOL_CALL_BUDGETS if budgets is None else budgets)
         self.week: WeekCache | None = None
+        self.knowledge = None  # KnowledgeServices, set by the runner in P2
         self.records: list[ToolCallRecord] = []
         self._tools: dict[str, Tool] = {}
         self._calls_per_node: dict[str, int] = {}
         self._seq = 0
-        for tool in tools if tools is not None else [*DATA_TOOLS, *INVESTIGATION_TOOLS]:
+        for tool in tools if tools is not None else [*DATA_TOOLS, *INVESTIGATION_TOOLS,
+                                                       *KNOWLEDGE_TOOLS]:
             self.register(tool)
         unknown = {n for names in self.grants.values() for n in names} - set(self._tools)
         if unknown:
@@ -155,7 +161,8 @@ class ToolRegistry:
                 first = exc.errors()[0]
                 where = ".".join(str(x) for x in first["loc"]) or "args"
                 raise ToolError(ToolErrorCode.INVALID_ARGS, f"{where}: {first['msg']}") from None
-            ctx = ToolContext(client=self.client, call_id=call_id, week=self.week)
+            ctx = ToolContext(client=self.client, call_id=call_id, week=self.week,
+                              knowledge=self.knowledge)
             try:
                 output = tool.func(ctx, inp)
             except TechnohealthError as exc:

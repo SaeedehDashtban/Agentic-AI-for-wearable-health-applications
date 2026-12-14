@@ -113,6 +113,13 @@ docker compose up -d vectordb && python -m knowledge.ingest --all --store http  
 
 Patient history is only reachable through `HistoryRetriever`, which always filters on the current run's patient and re-checks every result. Only documents listed in a collection's `MANIFEST.toml` are read. Ingestion rejects instruction-like text, patient data in shared collections, and changed files without a version bump. Re-running is idempotent; `LOCK.json` records every hash, plus the embedding model and chunker version.
 
+**Prototype 2 mode** ([ADR 0021](docs/decisions/0021-retrieval-tools-citations-and-modes.md)): `--mode p2` adds cross-domain relations and cited background to the report. Every background sentence cites its source as `[source, section]` (or `[Patient history, week]`), and the guardrail rejects uncited guideline claims. `p1` stays the default, and its reports are fingerprint-tested to be unchanged.
+
+```bash
+python -m agent.run --patient P009 --week 2026-W10 --llm off --mode p2 --local data/synthetic/default
+python -m agent_eval run --mode p2 --out eval/reports/p2_check.md     # same P/R/F1 as P1 by design
+```
+
 ## Evaluation results (v0.1 baseline)
 
 Condition A: LLM off, rules plus template narrative. Full report, with per-type tables, error analysis and examples: [eval/reports/prototype1.md](eval/reports/prototype1.md).

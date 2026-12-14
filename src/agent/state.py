@@ -169,11 +169,57 @@ class Question(_Model):
 
 class GuardrailIssue(_Model):
     check: Literal["schema", "numbers", "omission", "forbidden_terms", "citations",
-                   "questions", "disclaimer", "attention_level"]
+                   "questions", "disclaimer", "attention_level",
+                   "kb_citations", "uncited_claim", "kb_numbers"]  # last three: P2 (ADR 0021)
     kind: Literal["narrative", "structural"]  # narrative -> retry writer; structural -> fail
     location: str
     message: str
     fix_hint: str | None = None
+
+
+class Relation(_Model):
+    """P2 relate_findings: two findings in different domains that co-occur (computed by code;
+    no causal claim). ``facts`` is a code-written description of the co-occurrence."""
+
+    relation_id: str                      # R1, R2, ...
+    ids: list[str]                        # anomaly / data-quality ids, e.g. ["A1", "DQ1"]
+    kind: Literal["overlap", "same_day"]
+    facts: str
+
+
+class KnowledgeRef(_Model):
+    """A retrieved shared-collection passage (search_guidelines)."""
+
+    ref_id: str                           # kb:<collection>/<doc_id>@<version>#<n>
+    collection: str
+    title: str
+    source: str
+    section: str
+    doc_version: int
+    score: float
+    text: str
+
+
+class HistoryRef(_Model):
+    """A retrieved record of this patient's earlier accepted weeks (get_patient_history)."""
+
+    ref_id: str                           # hist:<patient_id>/<week>/<record>
+    week: str
+    record_type: str
+    review_source: str
+    score: float
+    text: str
+
+
+class KnowledgeContext(_Model):
+    """P2 retrieve_context output: what was retrieved, for which report item (by id)."""
+
+    status: Literal["ok", "unavailable"]
+    reason: str | None = None
+    references: list[KnowledgeRef] = Field(default_factory=list)
+    history: list[HistoryRef] = Field(default_factory=list)
+    targets: dict[str, list[str]] = Field(default_factory=dict)   # A1 / DQ1 / R1 -> ref ids
+    corpus_versions: dict[str, str] = Field(default_factory=dict)
 
 
 class GuardrailResult(_Model):
@@ -200,6 +246,8 @@ class AgentState(_Model):
     attention_level: Literal["routine", "review", "urgent-review"] | None = None
     observations: list[CrossDomainObservation] = Field(default_factory=list)  # investigate
     candidate_questions: list[Question] = Field(default_factory=list)  # investigate
+    relations: list[Relation] = Field(default_factory=list)  # relate_findings (P2)
+    knowledge: KnowledgeContext | None = None  # retrieve_context (P2)
     report: dict | None = None  # assemble_report (validates against the JSON Schema)
     narrative_attempts: int = 0  # write_narrative
     narrative_source: Literal["llm", "fallback", "reviewer"] | None = None

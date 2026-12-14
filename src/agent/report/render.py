@@ -67,6 +67,8 @@ def render_markdown(r: dict) -> str:
                          f"{cov} | {i['impact']} |")
     else:
         lines.append("No data-quality issues.")
+    if r.get("knowledge"):
+        lines += knowledge_lines(r)
     lines += ["", "## Questions for the clinician"]
     qs = r["questions_for_clinician"]
     lines += [f"{k}. {q['question']} *({', '.join(q['related_ids'])})*"
@@ -78,3 +80,32 @@ def render_markdown(r: dict) -> str:
                   f"audit log {pv['audit_log_ref']} · review: "
                   f"{rv['decision'] or 'pending'}</sub>", ""]
     return "\n".join(lines)
+
+
+def knowledge_lines(r: dict) -> list[str]:
+    """P2 (ADR 0021): cited background, cross-domain relations, earlier weeks, references.
+    Citation ids are rendered as [source, section] / [Patient history, week]."""
+    from agent.report.knowledge import render_citations
+
+    k = r["knowledge"]
+    lines = ["", "## Background and context (cited)"]
+    if k["status"] != "ok":
+        return lines + [f"*References unavailable: {k['reason']}*"]
+    if not (k["explanations"] or k["relations"]):
+        return lines + ["No references were retrieved for this week's findings."]
+    for e in k["explanations"]:
+        lines.append(f"- **{e['target']}:** {render_citations(e['text'], r)}")
+    if k["relations"]:
+        lines += ["", "**Findings that co-occur** (timing only; no cause is implied):"]
+        lines += [f"- **{x['relation_id']}** ({', '.join(x['ids'])}): "
+                  f"{render_citations(x['text'], r)}" for x in k["relations"]]
+    if k["history"]:
+        simulated = any(h["review_source"] == "simulated" for h in k["history"])
+        lines += ["", "*Earlier weeks are cited from this patient's history of accepted reports"
+                  + (" (some were accepted by a SIMULATED review, not a clinician)."
+                     if simulated else ".") + "*"]
+    if k["references"]:
+        lines += ["", "**References**"]
+        lines += [f"- {x['title']}, {x['section']} (v{x['doc_version']}; {x['source']})"
+                  for x in k["references"]]
+    return lines

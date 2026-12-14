@@ -68,6 +68,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--local", metavar="DIR", help="read a generated cohort directly (no API)")
     p.add_argument("--config", help="path to an agent.toml (default: src/agent/agent.toml)")
     p.add_argument("--no-investigate", action="store_true", help="skip the tool-use step")
+    p.add_argument("--mode", choices=["p1", "p2"],
+                   help="p1 = Prototype 1 graph; p2 = + relations and cited background from the "
+                        "knowledge base (ADR 0021). Default: [agent] mode (env AGENT_MODE)")
     p.add_argument("--verbose", action="store_true")
     args = p.parse_args(argv)
 
@@ -103,15 +106,23 @@ def main(argv: list[str] | None = None) -> int:
     llm, llm_label = build_llm(args.llm or config.LLM_PROVIDER, warn)
     client = LocalTechnohealthClient(args.local) if args.local else \
         HttpTechnohealthClient.from_env()
-    ctx = RunContext(registry=build_restricted_registry(client, audit=audit), audit=audit,
-                     rules=load_rules(), llm=llm, run_dir=run_dir,
-                     investigate=not args.no_investigate)
+    mode = args.mode or config.MODE
+    registry = build_restricted_registry(client, audit=audit)
+    if mode == "p2":
+        from knowledge.services import build_knowledge_services
+
+        registry.knowledge = build_knowledge_services(audit_log=run_dir / "trace" / "audit.jsonl")
+        if not registry.knowledge.available:
+            warn(f"knowledge base unavailable, continuing without references: "
+                 f"{registry.knowledge.reason}")
+    ctx = RunContext(registry=registry, audit=audit, rules=load_rules(), llm=llm,
+                     run_dir=run_dir, investigate=not args.no_investigate, mode=mode)
     state = AgentState(config=RunConfig(
         run_id=run_id, patient_id=patient, window_start=start,
         window_end=start + timedelta(days=7), llm_enabled=llm is not None,
         max_tool_calls=config.MAX_TOOL_CALLS,
         max_narrative_attempts=config.MAX_NARRATIVE_ATTEMPTS))
-    audit.write("run_started", patient_id=patient, week=args.week, llm=llm_label,
+    audit.write("run_started", patient_id=patient, week=args.week, llm=llm_label, mode=mode,
                 config=config.load_config()["_path"], model=config.GEMINI_MODEL,
                 temperature=config.LLM_TEMPERATURE)
     print(f"Running {patient} {start:%G-W%V} ({start:%Y-%m-%d}..) llm={llm_label} "
@@ -124,7 +135,7 @@ def main(argv: list[str] | None = None) -> int:
              "where needed (see trace/audit.jsonl)")
     save_trace(state, ctx)
     summary = {
-        "run_id": run_id, "patient_id": patient, "week": f"{start:%G-W%V}",
+        "run_id": run_id, "patient_id": patient, "week": f"{start:%G-W%V}", "mode": mode,
         "status": state.status.value, "attention_level": state.attention_level,
         "anomalies": [f"{a.anomaly_id} {a.type} {a.severity}" for a in state.anomalies],
         "data_quality_issues": [f"{i.issue_id} {i.type}" for i in

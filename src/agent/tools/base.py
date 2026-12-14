@@ -21,7 +21,7 @@ class Tool:
     input_model: type[BaseModel]
     output_model: type[BaseModel]
     func: Callable[[ToolContext, BaseModel], BaseModel]
-    kind: Literal["data", "investigation"]
+    kind: Literal["data", "investigation", "knowledge"]
     source: str  # sandbox endpoint (data tools) or the in-memory stream it reads (investigation)
     read_only: bool = True
 
@@ -52,6 +52,7 @@ class ToolContext:
     client: object  # TechnohealthClient (read-only)
     call_id: str
     week: WeekCache | None = None
+    knowledge: object | None = None  # knowledge.services.KnowledgeServices (P2 knowledge tools)
 
 
 class ToolCallRecord(BaseModel):

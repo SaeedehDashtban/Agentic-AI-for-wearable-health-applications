@@ -55,7 +55,13 @@ TUTORIAL_CALL_DELAY_S = _llm["tutorial_call_delay_s"]
 MAX_TOOL_CALLS = _agent["max_tool_calls"]
 MAX_NARRATIVE_ATTEMPTS = _agent["max_narrative_attempts"]
 MAX_QUESTIONS = _agent["max_questions"]
-TOOL_CALL_BUDGETS = {"investigate": MAX_TOOL_CALLS}
+MODE = os.getenv("AGENT_MODE") or _agent.get("mode", "p1")
+if MODE not in ("p1", "p2"):
+    raise ValueError(f"[agent] mode must be p1 or p2, not {MODE!r}")
+MAX_RELATIONS = _agent.get("max_relations", 5)
+TOOL_CALL_BUDGETS = {"investigate": MAX_TOOL_CALLS,
+                     "retrieve_context": _agent.get("retrieve_context_budget", 24),
+                     "relate_findings": _agent.get("relate_findings_budget", 10)}
 
 # ---- Technohealth / sandbox API (read at call time by HttpTechnohealthClient.from_env) ----------
 TECHNOHEALTH_BASE_URL_DEFAULT = _th["base_url"]
