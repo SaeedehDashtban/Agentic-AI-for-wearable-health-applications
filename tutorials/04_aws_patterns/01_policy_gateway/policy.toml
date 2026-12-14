@@ -1,0 +1,25 @@
+# Tutorial policy for the tools gateway (pattern 1). Default: DENY.
+# Shape: principal (agent + node) -> action (tool) -> resource (patient/window), so it could be
+# translated to Cedar (AgentCore Policy) later. Synthetic patients only.
+
+[agent]
+agent_id = "weekly-summary-agent"     # only this agent may use the gateway at all
+
+# One grant per calling node: which tools it may call, and how many times per run.
+[[grants]]
+node = "load_patient_week"
+tools = ["get_week_stats"]
+budget = 1
+
+[[grants]]
+node = "investigate"
+tools = ["get_hr_window"]
+budget = 3
+
+[scope]
+same_patient_only = true              # a run may read only the patient it was started for
+max_window_minutes = 240              # get_hr_window: at most 4 hours per call
+
+[output]
+redact_fields = ["device_serial"]     # response interceptor removes these before the agent sees them
+max_rows = 60                         # response interceptor truncates longer row lists

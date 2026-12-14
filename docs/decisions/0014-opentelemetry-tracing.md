@@ -1,0 +1,32 @@
+# ADR 0014: OpenTelemetry spans next to the JSONL audit log
+
+- **Status:** proposed (2026-12-14), awaiting the student's and professor's approval. Part of [architecture-v2.md](../architecture/architecture-v2.md) §4.3.
+
+## Context
+Each run writes `trace/audit.jsonl` and `llm_calls.jsonl`. These are complete and reconstructable (R6), but they are flat files: there is no timeline view and no standard format. The CLAUDE.md tech defaults name tracing (LangSmith/OpenTelemetry), and the AWS guidance asks for "end-to-end request tracing across agents, LLMs, tools, and knowledge bases" (p. 37).
+
+## Options
+1. Replace the audit log with spans.
+2. **Add spans and keep the audit log.**
+3. LangSmith (a hosted SaaS: traces leave the machine).
+4. Langfuse self-hosted (named in the guidance, p. 25; several services to run).
+
+## Decision
+**Option 2.**
+- **Instrumentation:** the OpenTelemetry Python SDK, with one trace per run and spans for each node, tool call, LLM call, retrieval and memory read.
+- **Attributes:** the same fields as the audit, plus `principal.*` (ADR 0016). No patient data.
+- **Exporters:**
+  - a file exporter by default, so offline tests and CI work;
+  - OTLP to Jaeger through an optional `observability` profile in docker-compose;
+  - Langfuse stays an option, because the OTLP export is the same.
+- **Test:** every audit event has a corresponding span.
+
+## Consequences
+- **Positive:**
+  - a standard format that maps directly to AgentCore observability's OpenTelemetry export;
+  - a timeline view for the demo;
+  - no data leaves the machine.
+- **Negative:**
+  - two records of the same run; the audit log stays the authority for compliance and the spans are for analysis;
+  - a new dependency (`opentelemetry-sdk`, `opentelemetry-exporter-otlp`).
+- **AWS mapping:** AgentCore observability (OpenTelemetry); Amazon CloudWatch (guidance p. 38).

@@ -1,0 +1,9 @@
+{
+  "description": "Allowlist of documents the RAG loop may retrieve from. Anything else in this folder is ignored. All notes are project-authored descriptions of our own rules; they contain no clinical guidance.",
+  "documents": [
+    {"doc_id": "high-hr-at-rest", "file": "high-hr-at-rest.md", "source": "project-authored note, rule registry (agent-graph-v1.md §2.7, agent.toml)", "license": "same as this repository", "flag_types": ["HIGH_HR_EPISODE", "HIGH_HR_AT_REST"]},
+    {"doc_id": "low-hr-episode", "file": "low-hr-episode.md", "source": "project-authored note, rule registry (agent-graph-v1.md §2.7, agent.toml)", "license": "same as this repository", "flag_types": ["LOW_HR_EPISODE"]},
+    {"doc_id": "missed-medication", "file": "missed-medication.md", "source": "project-authored note, rule registry (agent-graph-v1.md §2.7, agent.toml)", "license": "same as this repository", "flag_types": ["MISSED_MEDICATION"]},
+    {"doc_id": "data-gap", "file": "data-gap.md", "source": "project-authored note, rule registry (agent-graph-v1.md §2.7, agent.toml)", "license": "same as this repository", "flag_types": ["DATA_GAP", "LOW_COVERAGE"]}
+  ]
+}
