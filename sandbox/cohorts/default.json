@@ -69,5 +69,92 @@
        {"type": "late_night", "night": 4, "hours": 5.5},
        {"type": "late_dose", "day": 3, "time": "20:00", "delay_min": 110}
      ]}
-  ]
+  ],
+  "history": {
+    "weeks": 4,
+    "_note": "Prior weeks 2026-W06..W09 (offsets -4..-1) so each patient has history for the knowledge base (patient_history). Generated separately; the current week (W10) is unchanged. Events here are labelled in history_labels.json.",
+    "events": {
+      "SYN-0002": {
+        "-2": [
+          {
+            "type": "tachycardia_episode",
+            "day": 2,
+            "start_hour": 15,
+            "duration_min": 50,
+            "bpm": 148
+          }
+        ]
+      },
+      "SYN-0003": {
+        "-1": [
+          {
+            "type": "late_night",
+            "night": 3,
+            "hours": 5.5
+          }
+        ]
+      },
+      "SYN-0004": {
+        "-1": [
+          {
+            "type": "missed_medication",
+            "day": 4,
+            "time": "08:00",
+            "count": 2
+          }
+        ]
+      },
+      "SYN-0005": {
+        "-3": [
+          {
+            "type": "missing_sensor_data",
+            "device": "fitbit",
+            "day": 2,
+            "start_hour": 0,
+            "duration_min": 600
+          }
+        ]
+      },
+      "SYN-0006": {
+        "-4": [
+          {
+            "type": "bradycardia_episode",
+            "day": 3,
+            "start_hour": 3,
+            "duration_min": 40,
+            "bpm": 37
+          }
+        ]
+      },
+      "SYN-0007": {
+        "-2": [
+          {
+            "type": "stress_episode",
+            "day": 1,
+            "start_hour": 14,
+            "duration_min": 35
+          }
+        ]
+      },
+      "SYN-0009": {
+        "-3": [
+          {
+            "type": "missed_medication",
+            "day": 2,
+            "time": "20:00",
+            "count": 2
+          }
+        ],
+        "-2": [
+          {
+            "type": "tachycardia_episode",
+            "day": 1,
+            "start_hour": 10,
+            "duration_min": 45,
+            "bpm": 142
+          }
+        ]
+      }
+    }
+  }
 }

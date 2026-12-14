@@ -29,8 +29,14 @@ class ReviewError(RuntimeError):
 
 
 def finalize(run_dir: Path, decision: str, reviewer: str, edits: dict | None = None,
-             comments: str | None = None, now: datetime | None = None) -> tuple[dict, list[str]]:
-    """Apply a review decision. Returns (final report, warnings)."""
+             comments: str | None = None, now: datetime | None = None, *,
+             history_sink=None, review_source: str = "clinician") -> tuple[dict, list[str]]:
+    """Apply a review decision. Returns (final report, warnings).
+
+    ``history_sink(report, review_source) -> list[str]`` is called for accepted weeks only
+    (ADR 0013): it stores the week in long-term memory and the patient_history index. A sink
+    failure never blocks the review: it becomes a warning and an audit event.
+    """
     state_path, report_path = run_dir / "trace" / "state.json", run_dir / "report.json"
     if not state_path.exists() or not report_path.exists():
         raise ReviewError(f"{run_dir} is not a run awaiting review (missing report or state)")
@@ -66,9 +72,18 @@ def finalize(run_dir: Path, decision: str, reviewer: str, edits: dict | None = N
                                      "narrative_source": "reviewer" if edits else
                                      state.narrative_source})
     state_path.write_text(state.to_checkpoint())
-    AuditLog(run_dir / "trace" / "audit.jsonl", run_id=state.config.run_id).write(
-        "review_recorded", reviewed_by=review.reviewed_by, decision=decision,
-        edited=bool(edits), warnings=warnings)
+    audit = AuditLog(run_dir / "trace" / "audit.jsonl", run_id=state.config.run_id)
+    audit.write("review_recorded", reviewed_by=review.reviewed_by, decision=decision,
+                edited=bool(edits), warnings=warnings, review_source=review_source)
+    if history_sink is not None and decision != "rejected":
+        try:
+            notes = history_sink(report, review_source)
+            audit.write("history_recorded", review_source=review_source, notes=notes)
+            warnings += [n for n in notes if n.startswith("warning:")]
+        except Exception as exc:  # noqa: BLE001 - never block a clinician's decision
+            warnings.append(f"history not stored ({type(exc).__name__}: {exc}); run "
+                            "`python -m knowledge.history sync` after fixing the cause")
+            audit.write("history_failed", error=f"{type(exc).__name__}: {exc}")
     return report, warnings
 
 
@@ -83,8 +98,13 @@ def main(argv: list[str] | None = None) -> int:
     args = p.parse_args(argv)
     edits = json.loads(Path(args.edits).read_text()) if args.edits else None
     try:
+        sink = None
+        if args.decision != "rejected":
+            from knowledge.history import make_history_sink
+
+            sink = make_history_sink()
         report, warnings = finalize(Path(args.run_dir), args.decision, args.reviewer, edits,
-                                    args.comments)
+                                    args.comments, history_sink=sink)
     except (ReviewError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

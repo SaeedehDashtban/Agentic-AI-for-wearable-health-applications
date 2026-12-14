@@ -82,12 +82,27 @@ class PatientConfig:
 
 
 @dataclass
+class HistoryConfig:
+    """Prior weeks generated before ``start`` so each patient has a history (knowledge-base §3).
+
+    Each prior week is generated on its own, with a seed derived from the patient's seed and the
+    week offset, and the patient's history events for that week only. The current week is generated
+    exactly as without history, so its data does not change.
+    """
+
+    weeks: int = 0
+    # patient id -> week offset ("-4".."-1") -> events
+    events: dict[str, dict[str, list[dict]]] = field(default_factory=dict)
+
+
+@dataclass
 class CohortConfig:
     cohort: str
     start: datetime
     days: int
     patients: list[PatientConfig]
     sha256: str
+    history: HistoryConfig = field(default_factory=HistoryConfig)
 
 
 def load_cohort(path: str | Path) -> CohortConfig:
@@ -100,8 +115,19 @@ def load_cohort(path: str | Path) -> CohortConfig:
     ids = [p.patient_id for p in patients]
     if len(set(ids)) != len(ids):
         raise GenerationError("duplicate patient_id in cohort")
+    hist_raw = cfg.get("history") or {}
+    history = HistoryConfig(int(hist_raw.get("weeks", 0)), hist_raw.get("events", {}))
+    if history.weeks and int(cfg.get("days", 7)) != 7:
+        raise GenerationError("history weeks need a 7-day current window")
+    for pid, by_offset in history.events.items():
+        if pid not in ids:
+            raise GenerationError(f"history events for unknown patient {pid}")
+        for off in by_offset:
+            if not -history.weeks <= int(off) <= -1:
+                raise GenerationError(f"{pid}: history offset {off} outside -{history.weeks}..-1")
     return CohortConfig(
-        cfg["cohort"], start, int(cfg.get("days", 7)), patients, hashlib.sha256(raw).hexdigest()
+        cfg["cohort"], start, int(cfg.get("days", 7)), patients, hashlib.sha256(raw).hexdigest(),
+        history,
     )
 
 
@@ -581,6 +607,39 @@ def generate_patient(pc: PatientConfig, start: datetime, days: int = 7) -> Patie
     return _Gen(pc, start, days).run()
 
 
+def history_seed(seed: int, offset: int) -> int:
+    """Deterministic, distinct seed per (patient seed, week offset)."""
+    return int(hashlib.sha256(f"{seed}:{offset}".encode()).hexdigest(), 16) % 2**31
+
+
+def generate_history(pc: PatientConfig, start: datetime, history: HistoryConfig,
+                     ) -> list[tuple[int, PatientData]]:
+    """The prior weeks (offset -weeks..-1), oldest first."""
+    out = []
+    for offset in range(-history.weeks, 0):
+        events = history.events.get(pc.patient_id, {}).get(str(offset), [])
+        week_pc = PatientConfig(**{**pc.__dict__, "seed": history_seed(pc.seed, offset),
+                                   "events": [dict(e) for e in events]})
+        out.append((offset, generate_patient(week_pc, start + timedelta(weeks=offset), 7)))
+    return out
+
+
+def prepend_history(current: PatientData, prior: list[tuple[int, PatientData]]) -> PatientData:
+    """Prepend prior weeks' rows to the current week's data (labels stay current-week only)."""
+    if not prior:
+        return current
+    weeks = [d for _, d in prior] + [current]
+    return PatientData(
+        current.patient, current.devices,
+        [w for d in weeks for w in d.wear_periods],
+        [r for d in weeks for r in d.observations],
+        [s for d in weeks for s in d.sleep_sessions],
+        current.medications,
+        [x for d in weeks for x in d.dose_events],
+        current.labels,
+    )
+
+
 # ---- writing ------------------------------------------------------------------------------------
 
 
@@ -655,18 +714,34 @@ def write_patient(data: PatientData, out_dir: Path) -> None:
     )
 
 
-def generate_cohort(cohort_path: str | Path, out_root: str | Path) -> Manifest:
+def generate_cohort(cohort_path: str | Path, out_root: str | Path, *,
+                    with_history: bool = True) -> Manifest:
+    """Generate a cohort. ``with_history=False`` skips the prior weeks (the current week is the
+    same either way); tests that do not need history use it to stay fast."""
     cfg = load_cohort(cohort_path)
+    if not with_history:
+        cfg.history = HistoryConfig()
     out_dir = Path(out_root)
     out_dir.mkdir(parents=True, exist_ok=True)
     for pc in cfg.patients:
-        write_patient(generate_patient(pc, cfg.start, cfg.days), out_dir)
+        current = generate_patient(pc, cfg.start, cfg.days)
+        prior = generate_history(pc, cfg.start, cfg.history)
+        write_patient(prepend_history(current, prior), out_dir)
+        hist_labels = [{"week_offset": off,
+                        "week_start_utc": _iso(cfg.start + timedelta(weeks=off)),
+                        **lb.model_dump(mode="json")} for off, d in prior for lb in d.labels]
+        hist_path = out_dir / pc.patient_id / "history_labels.json"
+        if prior:
+            _dump(hist_path, hist_labels)   # prior-week ground truth; never served by the API
+        elif hist_path.exists():
+            hist_path.unlink()
     manifest = Manifest(
         generator_version=GENERATOR_VERSION,
         cohort=cfg.cohort,
         config_sha256=cfg.sha256,
         start_utc=cfg.start,
         days=cfg.days,
+        history_weeks=cfg.history.weeks,
         patients=[p.patient_id for p in cfg.patients],
     )
     _dump(out_dir / "manifest.json", manifest.model_dump(mode="json"))

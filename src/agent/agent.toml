@@ -67,6 +67,13 @@ min_missed_dose_streak = 2             # R-MED-01
 low_activity_pct_of_median = 30        # R-ACT-01
 stress_hr_above_baseline_bpm = 15      # R-STRESS-01
 
+[memory]
+# Long-term memory of reviewed weeks (ADR 0013 + amendment). SQLite is the system of record; the
+# per-patient search index patient_history__<id> (knowledge.history) is derived from it.
+path = "data/memory/memory.db"
+retention_weeks = 12
+index_history = true                         # finalize also indexes accepted weeks for retrieval
+
 [knowledge]
 # Knowledge base (docs/architecture/knowledge-base.md; ADRs 0012, 0018-0020).
 sources_dir = "data/kb_sources"              # one folder per collection, each with MANIFEST.toml + LOCK.json

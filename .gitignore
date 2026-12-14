@@ -240,3 +240,5 @@ eval/runs/
 /data/kb_sources/clinical_guidelines/*
 !/data/kb_sources/clinical_guidelines/MANIFEST.toml
 !/data/kb_sources/clinical_guidelines/LOCK.json
+# Long-term memory of reviewed weeks (patient history, even if synthetic): never committed
+/data/memory/

@@ -7,6 +7,8 @@
 > - The collection is derived: it can always be rebuilt from SQLite. Retention (12 weeks) and patient deletion apply to both.
 > - **Unchanged:** only accepted weeks are stored; no LLM narrative is stored; reviewer comments are never indexed and never sent to the LLM; detection does not use memory.
 > - The professor question Q2 is extended accordingly.
+>
+> **Implementation note (2026-12-14):** implemented in `src/agent/memory.py` (SQLite) and `src/knowledge/history.py` (index, retriever, finalize hook, backfill). Each week stores `review_source` (`clinician` | `simulated`), because the 4 bootstrap weeks per synthetic patient were accepted by a **simulated** reviewer, not a clinician. This is labelled in every record. The D-9 tool and report integration remain week-10 work.
 
 ## Context
 The AWS guidance says agents need "short and long term memory" (p. 14). The literature lists persistent memory as a pattern (B4). It also warns about memory inference and poisoning (state-of-the-art §8).

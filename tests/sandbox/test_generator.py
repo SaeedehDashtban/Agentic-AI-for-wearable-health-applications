@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from sandbox.generator import CATALOGUE, GenerationError, PatientConfig, generate_cohort
-from sandbox.generator.core import generate_patient
+from sandbox.generator.core import generate_patient, load_cohort
 
 COHORTS = Path(__file__).resolve().parents[2] / "sandbox" / "cohorts"
 
@@ -118,3 +118,49 @@ def test_self_check_catches_invisible_event(monkeypatch):
     )
     with pytest.raises(GenerationError, match="self-check"):
         generate_patient(pc, START)
+
+
+# ---- history weeks (patient_history bootstrap) --------------------------------------------------
+
+CSV_TIME_COL = {"observations.csv": 0, "wear_periods.csv": 1, "dose_events.csv": 1}
+
+
+def _current_week_lines(path: Path) -> list[str]:
+    """Rows of the current week (2026-03-02..08); sleep sessions by night_of 03-01..03-07."""
+    head, *rows = path.read_text().splitlines()
+    if path.name == "sleep_sessions.csv":
+        return [head] + [r for r in rows if "2026-03-01" <= r.split(",")[0] <= "2026-03-07"]
+    col = CSV_TIME_COL[path.name]
+    return [head] + [r for r in rows if "2026-03-02" <= r.split(",")[col][:10] < "2026-03-09"]
+
+
+def test_history_does_not_change_the_current_week(cohort_dir, history_cohort_dir):
+    for pdir in sorted(p for p in cohort_dir.iterdir() if p.is_dir()):
+        hist = history_cohort_dir / pdir.name
+        for f in ("patient.json", "devices.json", "medications.json", "labels.json"):
+            assert (pdir / f).read_bytes() == (hist / f).read_bytes(), (pdir.name, f)
+        for f in ("observations.csv", "wear_periods.csv", "sleep_sessions.csv", "dose_events.csv"):
+            assert _current_week_lines(pdir / f) == _current_week_lines(hist / f), (pdir.name, f)
+
+
+def test_history_weeks_present_and_labelled_separately(cohort_dir, history_cohort_dir):
+    manifest = json.loads((history_cohort_dir / "manifest.json").read_text())
+    assert manifest["history_weeks"] == 4
+    assert json.loads((cohort_dir / "manifest.json").read_text())["history_weeks"] == 0
+    sessions = (history_cohort_dir / "SYN-0001" / "sleep_sessions.csv").read_text().splitlines()
+    assert len(sessions) == 1 + 7 * 5                                   # 5 contiguous weeks
+    first = (history_cohort_dir / "SYN-0001" / "observations.csv").read_text().splitlines()[1]
+    assert first.startswith("2026-02-02T00:00")                          # W06 starts the file
+    labels = json.loads((history_cohort_dir / "SYN-0009" / "history_labels.json").read_text())
+    assert [(lb["week_offset"], lb["expected_flag"]) for lb in labels] == [
+        (-3, "MISSED_MEDICATION"), (-2, "HIGH_HR_AT_REST")]
+    assert not (cohort_dir / "SYN-0009" / "history_labels.json").exists()
+
+
+def test_history_offsets_are_validated(tmp_path):
+    cfg = json.loads((COHORTS / "default.json").read_text())
+    cfg["history"]["events"]["SYN-0001"] = {"-5": []}
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps(cfg))
+    with pytest.raises(GenerationError, match="outside"):
+        load_cohort(bad)

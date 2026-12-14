@@ -16,6 +16,11 @@ Requests need the header `X-API-Key: local-dev-key`; it's a dummy key, not a sec
 - **Sample cohort:** the committed sample (`data/synthetic/sample`) is **1 patient** (SYN-0009, 1.8 MB), because 10 patients come to about 18 MB. The full default cohort is generated locally and gitignored.
 - **Unknown modality:** an unknown modality returns **422** (FastAPI validation), not 400. A window over 7 days or backwards still returns 400.
 - **`night_of`:** the date of the evening a night starts; bedtime may fall just after midnight. The first session of the week starts the evening before the window.
+- **History weeks (2026-12-14):** the default cohort has a `history` section. It adds **4 prior weeks** (2026-W06..W09) before the current week (W10), so every patient has history for the knowledge base's `patient_history` collection.
+  - Each prior week is generated separately, with a seed derived from the patient seed and the week offset, and with that week's hand-written events only. The rows are prepended to the same files.
+  - **The current week is byte-identical with or without history** (`tests/sandbox/test_generator.py`), so the v0.1 evaluation is unaffected.
+  - Prior-week ground truth goes to `history_labels.json`, never served by the API; `labels.json` stays current-week only.
+  - `python -m sandbox.generator --no-history` (or `generate_cohort(..., with_history=False)`) skips the prior weeks. Most tests use that for speed.
 - **Code locations:**
   - [sandbox/models.py](../../sandbox/models.py): the contract;
   - [sandbox/generator/](../../sandbox/generator/);

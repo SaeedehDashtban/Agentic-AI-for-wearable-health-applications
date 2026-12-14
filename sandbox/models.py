@@ -142,4 +142,5 @@ class Manifest(_Model):
     config_sha256: str
     start_utc: datetime
     days: int
+    history_weeks: int = 0  # prior weeks before start_utc (labels in history_labels.json)
     patients: list[str]

@@ -99,6 +99,8 @@ Ingestion is implemented; retrieval in the agent graph comes in week 9. Design: 
 ```bash
 python -m knowledge.ingest --all              # first run downloads the embedding model (~64 MB)
 python -m knowledge.ingest --all --check      # is the index in step with the sources?
+python -m knowledge.history backfill          # 4 prior weeks per patient, LLM off, SIMULATED review
+python -m knowledge.history show --patient SYN-0009
 docker compose up -d vectordb && python -m knowledge.ingest --all --store http   # optional server mode
 ```
 
@@ -107,8 +109,9 @@ docker compose up -d vectordb && python -m knowledge.ingest --all --store http  
 | `agent_rules` | Project notes: what each detection rule checks, why it can fire without a problem, what the report shows | 10 notes |
 | `platform_docs` | Metric, device and data definitions of the mock Technohealth platform | 6 notes |
 | `clinical_guidelines` | Published guidance chosen by the supervisor | empty (open question) |
+| `patient_history__<id>` | Per patient: code-generated records of accepted weeks (summary, anomalies, data quality), from the SQLite memory store | 4 prior weeks × 10 synthetic patients, simulated review |
 
-Only documents listed in a collection's `MANIFEST.toml` are read. Ingestion rejects instruction-like text, patient data in shared collections, and changed files without a version bump. Re-running is idempotent; `LOCK.json` records every hash, plus the embedding model and chunker version.
+Patient history is only reachable through `HistoryRetriever`, which always filters on the current run's patient and re-checks every result. Only documents listed in a collection's `MANIFEST.toml` are read. Ingestion rejects instruction-like text, patient data in shared collections, and changed files without a version bump. Re-running is idempotent; `LOCK.json` records every hash, plus the embedding model and chunker version.
 
 ## Evaluation results (v0.1 baseline)
 
