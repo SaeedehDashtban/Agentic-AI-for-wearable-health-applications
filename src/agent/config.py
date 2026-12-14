@@ -42,3 +42,14 @@ REQUEST_TIMEOUT_S = 300
 
 # Minimum spacing between real LLM calls in the tutorials (free tier has low per-minute limits).
 TUTORIAL_CALL_DELAY_S = 6.0
+
+# ---- Technohealth / sandbox API client (src/agent/tools) ----------------------------------------
+# Read at call time by HttpTechnohealthClient.from_env(), so .env / environment changes apply.
+TECHNOHEALTH_BASE_URL_DEFAULT = "http://127.0.0.1:8000"  # env: TECHNOHEALTH_BASE_URL
+SANDBOX_API_KEY_DEFAULT = "local-dev-key"  # env: SANDBOX_API_KEY (dummy, not a secret)
+TECHNOHEALTH_TIMEOUT_S = 30.0  # per HTTP request; env: TECHNOHEALTH_TIMEOUT_S
+TECHNOHEALTH_MAX_ATTEMPTS = 4  # including the first; retries 429/503/timeouts/connection errors
+TECHNOHEALTH_BACKOFF_BASE_S = 1.0  # waits 1, 2, 4 s (+ jitter)
+
+# Tool-call budgets per node (design §3.3): investigate may make at most 4 LLM-requested calls.
+TOOL_CALL_BUDGETS = {"investigate": 4}

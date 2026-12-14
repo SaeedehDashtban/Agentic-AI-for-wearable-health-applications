@@ -1,8 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "agentic-health"
 version = "0.1.0"
 description = "Agentic AI for wearable health applications (synthetic data only, not a medical device)"
 requires-python = ">=3.11"
+
+# Editable install (pip install -e .) so `python -m agent ...` works from any directory.
+# Dependencies stay in requirements.txt.
+[tool.setuptools.packages.find]
+where = ["src", "."]
+include = ["agent*", "sandbox*"]
+
+[tool.setuptools.package-data]
+agent = ["rules.json", "prompts/templates/*.prompt", "prompts/templates/LOCK.json"]
 
 [tool.ruff]
 line-length = 100
@@ -18,7 +31,9 @@ known-first-party = ["agent", "sandbox", "m1_workflows", "m2_reflection"]
 [tool.pytest.ini_options]
 testpaths = ["tests", "tutorials"]
 pythonpath = ["src", "."]
-addopts = "-q"
+# Integration tests need the running sandbox (docker compose up -d): pytest -m integration
+addopts = "-q -m 'not integration'"
+markers = ["integration: needs the running sandbox API (docker compose up -d)"]
 
 [tool.pyright]
 extraPaths = ["src", ".", "tutorials/01_m1_agentic_workflows"]

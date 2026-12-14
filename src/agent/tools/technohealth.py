@@ -9,11 +9,15 @@ A future ``RealTechnohealthClient`` would map the real platform's shapes onto th
 
 from __future__ import annotations
 
+import os
 import time
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import Protocol
 
+import httpx
+
+from agent import config
 from agent.llm import backoff_delay
 from sandbox.api.storage import CohortStore
 from sandbox.models import (
@@ -31,7 +35,12 @@ from sandbox.models import (
 
 
 class TechnohealthError(RuntimeError):
-    pass
+    """A failed data request. ``status_code`` is None for timeouts / connection errors."""
+
+    def __init__(self, message: str, status_code: int | None = None, retryable: bool = False):
+        super().__init__(message)
+        self.status_code = status_code
+        self.retryable = retryable
 
 
 class TechnohealthClient(Protocol):
@@ -61,39 +70,68 @@ def _iso(dt: datetime) -> str:
 
 
 class HttpTechnohealthClient:
-    """``http`` is any httpx-compatible client (a FastAPI TestClient works for offline tests)."""
+    """Read-only HTTP client (GET only). ``http`` is any httpx-compatible client, e.g. a FastAPI
+    TestClient or ``httpx.Client(transport=httpx.MockTransport(...))`` for offline tests."""
 
     RETRYABLE = {429, 503}
 
     def __init__(
         self,
-        base_url: str = "http://127.0.0.1:8000",
-        api_key: str = "local-dev-key",
+        base_url: str = config.TECHNOHEALTH_BASE_URL_DEFAULT,
+        api_key: str = config.SANDBOX_API_KEY_DEFAULT,
         http=None,
-        max_attempts: int = 4,
-        base_delay_s: float = 1.0,
+        max_attempts: int = config.TECHNOHEALTH_MAX_ATTEMPTS,
+        base_delay_s: float = config.TECHNOHEALTH_BACKOFF_BASE_S,
         wait: Callable[[float], None] = time.sleep,
+        timeout_s: float = config.TECHNOHEALTH_TIMEOUT_S,
     ):
         if http is None:
-            import httpx
-
-            http = httpx.Client(base_url=base_url, timeout=30)
+            http = httpx.Client(base_url=base_url, timeout=httpx.Timeout(timeout_s))
         self.http, self.max_attempts, self.base_delay_s, self._wait = (
             http,
             max_attempts,
             base_delay_s,
             wait,
         )
+        self.timeout_s = timeout_s
         self.headers = {"X-API-Key": api_key}
 
+    @classmethod
+    def from_env(cls, **overrides) -> HttpTechnohealthClient:
+        """Build from .env / environment: TECHNOHEALTH_BASE_URL, SANDBOX_API_KEY,
+        TECHNOHEALTH_TIMEOUT_S (defaults in agent.config)."""
+        kwargs = {
+            "base_url": os.getenv("TECHNOHEALTH_BASE_URL") or config.TECHNOHEALTH_BASE_URL_DEFAULT,
+            "api_key": os.getenv("SANDBOX_API_KEY") or config.SANDBOX_API_KEY_DEFAULT,
+            "timeout_s": float(
+                os.getenv("TECHNOHEALTH_TIMEOUT_S") or config.TECHNOHEALTH_TIMEOUT_S
+            ),
+        }
+        kwargs.update(overrides)
+        return cls(**kwargs)
+
     def _get(self, path: str, **params):
+        """The only network method: GET with retries on 429/503, timeouts and connection errors."""
         for attempt in range(1, self.max_attempts + 1):
-            r = self.http.get(path, params=params, headers=self.headers)
-            if r.status_code in self.RETRYABLE and attempt < self.max_attempts:
+            last = attempt == self.max_attempts
+            try:
+                r = self.http.get(path, params=params, headers=self.headers)
+            except httpx.TransportError as exc:  # timeout, connection refused, DNS, ...
+                if last:
+                    raise TechnohealthError(
+                        f"GET {path} failed: {type(exc).__name__}", None, retryable=True
+                    ) from exc
+                self._wait(backoff_delay(attempt, self.base_delay_s, 30.0))
+                continue
+            if r.status_code in self.RETRYABLE and not last:
                 self._wait(backoff_delay(attempt, self.base_delay_s, 30.0))
                 continue
             if r.status_code != 200:
-                raise TechnohealthError(f"GET {path} -> {r.status_code}: {r.text[:200]}")
+                raise TechnohealthError(
+                    f"GET {path} -> {r.status_code}",
+                    r.status_code,
+                    retryable=r.status_code in self.RETRYABLE,
+                )
             return r.json()
         raise AssertionError("unreachable")  # pragma: no cover
 
@@ -164,7 +202,7 @@ MAX_WINDOW = timedelta(days=7)
 def _check_window(start: datetime, end: datetime) -> None:
     """Same least-privilege rule as the API: a window of at most 7 days."""
     if end <= start or end - start > MAX_WINDOW:
-        raise TechnohealthError("window must be > 0 and at most 7 days")
+        raise TechnohealthError("window must be > 0 and at most 7 days", status_code=400)
 
 
 class LocalTechnohealthClient:
