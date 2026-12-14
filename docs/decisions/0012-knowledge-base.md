@@ -1,6 +1,12 @@
 # ADR 0012: A curated, version-locked knowledge base, retrieved by code after detection
 
-- **Status:** proposed (2026-12-14), awaiting the student's and professor's approval. Part of [architecture-v2.md](../architecture/architecture-v2.md) §4.1.
+- **Status:** proposed (2026-12-14); **amended by ADRs 0018–0020** (2026-12-14, approved by the student). Part of [architecture-v2.md](../architecture/architecture-v2.md) §4.1. Full design: [knowledge-base.md](../architecture/knowledge-base.md).
+
+> **Amendments (2026-12-14):**
+> 1. **Collections:** the KB now has three shared collections (`clinical_guidelines`, `agent_rules`, `platform_docs`) **and one per-patient collection**, `patient_history__<id>`, holding code-generated records of clinician-accepted weeks (knowledge-base.md §3). The original rule "the KB holds no patient data" now applies to the **shared** collections only. Per-patient isolation is designed in knowledge-base.md §6.
+> 2. **Chunking** → ADR 0018. **Embedding model** → ADR 0019 (`bge-small-en-v1.5`, local, confirmed by a MiniLM ablation), replacing `all-MiniLM-L6-v2` below. **Vector store** → ADR 0020 (Chroma behind a `VectorStore` interface).
+> 3. **Retrieval** adds hybrid BM25 + vector search (kept only if the evaluation shows a gain), a minimum score, and expiry filters (knowledge-base.md §5).
+> The text below is the original decision, kept for the record.
 
 ## Context
 Prototype 2 must ground the report's reasoning in a knowledge base (CLAUDE.md project goal; design requirement R7). Three risks shape the design:
@@ -36,5 +42,6 @@ Prototype 2 must ground the report's reasoning in a knowledge base (CLAUDE.md pr
 - **Negative:**
   - the metadata filter makes retrieval partly rule-based, so its precision is flattering; an ablation without the filter is reported;
   - the seed corpus explains *our* rules rather than clinical knowledge until Q1 is answered;
-  - the first run downloads the embedding model.
+  - the first run downloads the embedding model;
+  - *(amendment)* with `patient_history`, the KB holds per-patient data, so multi-tenancy isolation applies. Isolation is code-enforced in Chroma (ADR 0020); professor question Q8 asks whether that is acceptable.
 - **AWS mapping:** Amazon Bedrock Knowledge Bases; OpenSearch / Aurora pgvector / S3 Vectors (guidance pp. 34–35).

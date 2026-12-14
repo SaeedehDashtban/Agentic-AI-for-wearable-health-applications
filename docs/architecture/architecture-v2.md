@@ -5,7 +5,8 @@
   - [agent-graph-v1.md](agent-graph-v1.md): graph, state, tools, evaluation. Everything there still holds unless this document says otherwise.
   - [aws-gap-analysis.md](aws-gap-analysis.md): the gap table this design closes.
   - [aws-reference.md](aws-reference.md): the AWS layer names used below.
-- **Decisions:** [ADR 0012](../decisions/0012-knowledge-base.md) to [ADR 0017](../decisions/0017-evaluation-v2-and-ci-gates.md).
+- **Decisions:** [ADR 0012](../decisions/0012-knowledge-base.md) to [ADR 0017](../decisions/0017-evaluation-v2-and-ci-gates.md); knowledge-base details in [ADR 0018](../decisions/0018-chunking-strategy.md)–[0020](../decisions/0020-vector-store.md).
+- **Amended 2026-12-14:** the knowledge base is specified in full in [knowledge-base.md](knowledge-base.md), which takes precedence over §3 and §4.1 below where they differ. Its graph (knowledge-base.md §9) replaces the §3 diagram: `retrieve_context` performs three retrievals (explain, define, recall history), and `finalize` writes accepted weeks into `patient_history__<id>`.
 
 ---
 
@@ -201,6 +202,9 @@ class PriorWeek(_Model):            # ADR 0013
 
 ### 4.1 Knowledge base (ADR 0012)
 
+> **Amended:** see [knowledge-base.md](knowledge-base.md). Changes: four collections, including per-patient `patient_history`; chunking per ADR 0018; embeddings `bge-small-en-v1.5` per ADR 0019 (replacing the MiniLM default below); Chroma behind a `VectorStore` interface per ADR 0020; hybrid search and a minimum score.
+
+
 - **Corpus:** a curated, version-controlled folder, `knowledge/corpus/`, with a `MANIFEST.yaml`. Each document entry records `doc_id`, title, source citation, license, version or date, sha256 and tags (`rule_ids`, `anomaly_types`, `domains`).
 - **Only allowlisted documents are retrievable** (R7).
 - **Seed corpus (week 8):** our own explanatory notes, written by us:
@@ -228,6 +232,9 @@ class PriorWeek(_Model):            # ADR 0013
 - **AWS mapping:** Bedrock Knowledge Bases; vector store options OpenSearch, Aurora pgvector, S3 Vectors.
 
 ### 4.2 Longitudinal memory (ADR 0013)
+
+> **Amended:** accepted weeks are also indexed as history records in `patient_history__<id>` for retrieval. SQLite remains the system of record (ADR 0013 amendment; knowledge-base.md §3, §6).
+
 
 - **What is stored:**
   - only weeks a clinician **accepted** (or accepted with edits);
@@ -314,9 +321,9 @@ These weeks shift the README roadmap slightly: memory and policy are added, and 
 
 | Week | Theme | Tasks (one commit each, tests with each) | Done when |
 |---|---|---|---|
-| **8** | Foundations + KB ingestion | 1. CI gates: gitleaks, pip-audit, eval gate at the v0.1 baseline (ADR 0017).<br>2. `policy.toml` + Pydantic model; `ToolRegistry` reads grants, budgets and scopes from it; forbidden terms moved (ADR 0015).<br>3. `Principal` + agent card; principal in every audit record; sandbox logs `X-Agent-Id` (ADR 0016).<br>4. OTel spans for run, node, tool and LLM, with the file exporter (ADR 0014).<br>5. Corpus manifest + seed notes (rules, DQ types, caveats); `knowledge.ingest` (chunk, injection scan, embed, Chroma, LOCK) (ADR 0012). | CI green with the new gates; a P1 run produces identical reports plus spans and principals; `python -m knowledge.ingest` builds the store reproducibly (same LOCK twice). |
-| **9** | Retrieval-grounded reasoning: **Prototype 2** | 6. `retrieve_context` node (deterministic queries, allowlist + injection checks, top-k, cap); state + schema v2 `reference_notes`.<br>7. Prompt template v2 for `write_narrative` with quoted reference material; `[kb:…]` citations.<br>8. Guardrail checks `kb_citations`, `kb_numbers`; fallback template lists the notes.<br>9. Gold relevance labels (written first) + retrieval and grounding metrics + red-team fixture. | End-to-end run on SYN-0009 shows cited reference notes; injection fixture fully blocked; detection P/R/F1 identical to v0.1; tag **`v0.2-prototype2`** (the student tags and pushes). |
-| **10** | Memory + evaluation v2 + observability viewer | 10. Longitudinal cohort (28 days); SQLite memory; `finalize` writes accepted weeks; D-9 `get_prior_weeks`; "compared with previous weeks" in the report (ADR 0013).<br>11. Memory metrics (correctness, rejected weeks unused, cross-patient denied).<br>12. Jaeger via a `docker compose --profile observability` service; one screenshot for the slides.<br>13. Full evaluation: P1 vs P2 on dev + stress, condition A; one pinned Gemini run (B); report `eval/reports/prototype2.md` with error analysis. | `prototype2.md` complete, with limitations; the memory tests pass; a trace is viewable in Jaeger. |
+| **8** | Foundations + KB ingestion | 1. CI gates: gitleaks, pip-audit, eval gate at the v0.1 baseline (ADR 0017).<br>2. `policy.toml` + Pydantic model; `ToolRegistry` reads grants, budgets and scopes from it; forbidden terms moved (ADR 0015).<br>3. `Principal` + agent card; principal in every audit record; sandbox logs `X-Agent-Id` (ADR 0016).<br>4. OTel spans for run, node, tool and LLM, with the file exporter (ADR 0014).<br>5. Corpus manifest + seed notes for `agent_rules` and `platform_docs`; `knowledge.ingest` (load, clean, guards incl. patient-data scan, heading-aware chunker per ADR 0018, `bge-small-en-v1.5` embedder per ADR 0019, `VectorStore` + Chroma per ADR 0020, upsert, LOCK with model and chunker versions) (ADR 0012). | CI green with the new gates; a P1 run produces identical reports plus spans and principals; `python -m knowledge.ingest` builds the store reproducibly (same LOCK twice). |
+| **9** | Retrieval-grounded reasoning: **Prototype 2** | 6. `retrieve_context` node (queries from state, hybrid BM25 + vector with RRF, metadata and expiry filters, min-score, top-k, cap; stale-index check); state + schema v2 `reference_notes`, `glossary`.<br>7. Prompt template v2 for `write_narrative` with quoted reference material; `[kb:…]` citations.<br>8. Guardrail checks `kb_citations`, `kb_numbers`; fallback template lists the notes.<br>9. Retrieval test set (24 questions, knowledge-base.md §8, written first) + recall@k, MRR, no-answer and grounding metrics + red-team fixture; ablations: hybrid vs vector-only, bge-small vs MiniLM. | End-to-end run on SYN-0009 shows cited reference notes; injection fixture fully blocked; detection P/R/F1 identical to v0.1; tag **`v0.2-prototype2`** (the student tags and pushes). |
+| **10** | Memory + evaluation v2 + observability viewer | 10. Longitudinal cohort (28 days); SQLite memory; `finalize` writes accepted weeks **and upserts code-generated history records into `patient_history__<id>`**; D-9 `get_prior_weeks`; history recall in `retrieve_context`; `[hist:…]` citations; "compared with previous weeks" in the report (ADR 0013, knowledge-base.md §3, §6).<br>11. Memory metrics (correctness, rejected weeks unused, cross-patient denied) + **history isolation gate** (cross-patient retrieval returns 0, CI-gated).<br>12. Jaeger via a `docker compose --profile observability` service; one screenshot for the slides.<br>13. Full evaluation: P1 vs P2 on dev + stress, condition A; one pinned Gemini run (B); report `eval/reports/prototype2.md` with error analysis. | `prototype2.md` complete, with limitations; the memory tests pass; a trace is viewable in Jaeger. |
 | **11** | Hardening + docs | 14. Containerized agent service (non-root, read-only FS except run dir, network only to the API and LLM).<br>15. Generated tool catalog; agent card validated in CI.<br>16. Docs: README (architecture v2, quickstart incl. KB build, results), updated `aws-gap-analysis.md` "what we have now" column, ADR statuses, final diagrams.<br>17. Critical review of the P2 code (same lenses as week 6); fix must-fix items; release notes **`v1.0`**. | Fresh-clone quickstart works in ≤ 5 commands with KB; review findings resolved; ready for week-12 slides. |
 
 **Risks:**

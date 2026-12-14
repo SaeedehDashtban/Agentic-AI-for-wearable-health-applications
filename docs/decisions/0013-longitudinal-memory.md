@@ -2,6 +2,12 @@
 
 - **Status:** proposed (2026-12-14), awaiting the student's and professor's approval. Part of [architecture-v2.md](../architecture/architecture-v2.md) §4.2. Changes design v1 §1.6 ("no history beyond 7 days"), subject to professor question Q2.
 
+> **Amendment (2026-12-14, approved by the student; see [knowledge-base.md](../architecture/knowledge-base.md) §3, §6):**
+> - **SQLite stays the system of record.** At `finalize`, each accepted week is *also* turned into code-generated history records (one per anomaly, per data-quality issue, and one for the weekly metrics) and upserted into that patient's Chroma collection, `patient_history__<id>`. This makes earlier weeks **retrievable as text** for the same patient's runs.
+> - The collection is derived: it can always be rebuilt from SQLite. Retention (12 weeks) and patient deletion apply to both.
+> - **Unchanged:** only accepted weeks are stored; no LLM narrative is stored; reviewer comments are never indexed and never sent to the LLM; detection does not use memory.
+> - The professor question Q2 is extended accordingly.
+
 ## Context
 The AWS guidance says agents need "short and long term memory" (p. 14). The literature lists persistent memory as a pattern (B4). It also warns about memory inference and poisoning (state-of-the-art §8).
 
