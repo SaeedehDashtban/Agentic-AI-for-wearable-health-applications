@@ -31,14 +31,51 @@ From the repo root, with the venv active:
 ```bash
 python tutorials/02_m2_reflection/run_m2.py                  # offline, simulated LLM (default)
 pytest tutorials/02_m2_reflection                            # tests, offline
-python tutorials/02_m2_reflection/run_m2.py --llm anthropic  # optional, real model (costs money)
+python tutorials/02_m2_reflection/run_m2.py --llm gemini     # real Gemini API (free tier)
+
+# Clean comparison: one pinned model for every call (no switching models mid-run)
+python tutorials/02_m2_reflection/run_m2.py --llm gemini --no-fallback
+python tutorials/02_m2_reflection/run_m2.py --llm gemini --no-fallback --model gemini-3.5-flash-lite
 ```
+
+The report includes a **Models used** column and, per case, which model answered. Pinned runs are saved separately as `eval/reports/m2_gemini_<model>_pinned.md`, so they don't overwrite earlier runs. With `--no-fallback`, a case whose model stays overloaded is recorded as an API error rather than being answered by a different model.
+
+**LLM:** we use **Google Gemini** through the official `google-genai` SDK. The model is set in one place, [src/agent/config.py](../../src/agent/config.py) (`gemini-3.6-flash`, a free-tier Flash model; falls back to `gemini-3.5-flash-lite` if overloaded). All calls go through the wrapper in [src/agent/llm.py](../../src/agent/llm.py), which:
+- retries transient errors (429, 503, 504) with exponential backoff and falls back to the next model;
+- spaces tutorial calls at least 6 s apart.
+
+A Gemini run makes about 50 calls, so expect about 5–6 minutes. Tests stay fully offline.
 
 Each run writes its table to `eval/reports/m2_<backend>.md`. The eval is the same as in M1: 5 cases, 26 key facts, plus the unsupported-number lines metric.
 
 ## Results
 
-> ⚠️ **These numbers come from the simulated LLM**, not a real model (see [sandbox/simulated_llm.py](../../sandbox/simulated_llm.py)). By design, it reads only the first 2 days of raw CSV. Its self-critique re-reads the same truncated input, so it shares that blind spot. Its reviser applies exactly the fix hints it is given. These numbers show *mechanisms*, not real LLM performance. Rerun with `--llm anthropic` for real numbers.
+### Real model: Gemini (run 2026-11-23, preliminary)
+
+> ⚠️ **Preliminary, single run.** Google's API was heavily overloaded during this run (constant 503/429), which caused two problems:
+> - **The model changed mid-run.** The wrapper fell back from `gemini-3.6-flash` to the smaller `gemini-3.5-flash-lite` partway through, so different setups were partly answered by different models. Some differences may come from the model, not the reflection method.
+> - **5 cases were lost to API errors** and are excluded from the scores (see the last column).
+>
+> A clean comparison needs one pinned model and repeated runs.
+
+| Condition | Key facts correct | Cases fully correct | Unsupported-number lines | LLM calls | API errors |
+|---|---|---|---|---|---|
+| (a) direct | 26/26 (100%) | 5/5 | 2 | 5 | 0 |
+| (a) direct + self-reflection | 19/20 (95%) | 3/4 | **7** | 13 | 1 |
+| (a) direct + external feedback | 15/15 (100%) | 3/3 | **0** | 6 | 2 |
+| (b) workflow | 25/26 (96%) | 4/5 | 0 | 5 | 0 |
+| (b) workflow + self-reflection | 26/26 (100%) | 5/5 | 0 | 10 | 0 |
+| (b) workflow + external feedback | 26/26 (100%) | 5/5 | 0 | **5** | 0 |
+
+The report is saved in `eval/reports/m2_gemini.md`. What the run suggests (to be confirmed):
+- **Self-reflection made direct drafts worse.** Unsupported-number lines went from 2 to 7, and on the normal week the revised summary **invented a LOW_HR_EPISODE** that is not in the data. Without ground truth, the critic flagged "issues" and the reviser introduced new errors. That's the opposite of the simulator's "no change".
+- **External feedback brought unsupported numbers to 0** on the cases that completed. That matches the simulator's mechanism.
+- **The plain workflow once dropped the required disclaimer line** (25/26). A cheap deterministic format check would catch this; the number checker doesn't look for it.
+- **Workflow + external feedback cost no extra calls** (5 calls, 5 cases): every workflow draft already passed the number checker.
+
+### Simulated LLM (offline, for tests and the mechanism)
+
+> ⚠️ The simulator ([sandbox/simulated_llm.py](../../sandbox/simulated_llm.py)) reads only the first 2 days of raw CSV by design, and its self-critic shares that blind spot. These numbers show *mechanisms*, not real-model performance.
 
 Backend: `mock` (simulated LLM)
 
@@ -50,7 +87,6 @@ Backend: `mock` (simulated LLM)
 | (b) workflow | 26/26 (100%) | 5/5 | 0 | 5 |
 | (b) workflow + self-reflection | 26/26 (100%) | 5/5 | 0 | 10 |
 | (b) workflow + external feedback | 26/26 (100%) | 5/5 | 0 | **5** |
-| any condition, real model | not run yet | | | |
 
 How to read the table:
 - **Self-reflection changed nothing and doubled the cost.** The critic had no information the generator lacked, so it found "no issues". This is the case where self-reflection can't help.
@@ -62,6 +98,7 @@ How to read the table:
 *(First-draft takeaways from building this; edit them into your own words.)*
 
 - **Reflection is only as good as the critic's information.** A self-critic with the same blind spot as the generator adds cost, not accuracy. External feedback works because it brings in *new* ground truth.
+- **Self-reflection can actively hurt.** In the Gemini run, it increased unsupported numbers and invented a flag. For a clinical summary, an ungrounded "improve this" step is a risk, not a safety net (preliminary, single run, mixed models).
 - **A checker catches errors of commission, not omission.** It fixes wrong numbers but cannot add an episode the draft never mentioned. Catching omissions needs a different check, for example "every computed flag appears in the summary".
 - **Reflection doesn't replace good decomposition.** Direct + external feedback (85%) still lost to the plain workflow (100%) at twice the calls. Reflection worked best as a cheap safety net *on top of* the workflow.
 - **Evaluating reflection means measuring cost too.** The LLM-calls column matters as much as accuracy when deciding whether a reflection step earns its place.

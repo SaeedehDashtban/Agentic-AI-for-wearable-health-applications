@@ -51,26 +51,48 @@ From the repo root, with the venv active:
 python tutorials/01_m1_agentic_workflows/run_m1.py           # offline, simulated LLM (default)
 pytest tutorials/01_m1_agentic_workflows                     # tests, offline
 
-# Optional, with a real model (costs money): pip install anthropic, set LLM_PROVIDER/keys in .env
-python tutorials/01_m1_agentic_workflows/run_m1.py --llm anthropic
+# With the real Gemini API (free tier; needs GEMINI_API_KEY in .env)
+python tutorials/01_m1_agentic_workflows/run_m1.py --llm gemini
+
+# Clean comparison: one pinned model for every call (add --model NAME to choose it)
+python tutorials/01_m1_agentic_workflows/run_m1.py --llm gemini --no-fallback
 ```
+
+The report records which model answered each case, in a **Models used** column and in the per-case detail.
+
+**LLM:** we use **Google Gemini** through the official `google-genai` SDK. The model is set in one place, [src/agent/config.py](../../src/agent/config.py) (`gemini-3.6-flash`, a free-tier Flash model; falls back to `gemini-3.5-flash-lite` if overloaded), or overridden with `LLM_MODEL` in `.env`. All calls go through the single wrapper in [src/agent/llm.py](../../src/agent/llm.py):
+- Transient errors (429 rate limit, 503 overloaded, 504 deadline) are retried with exponential backoff, then fall back to the next model.
+- Tutorial runs space calls at least 6 s apart to stay under free-tier per-minute limits.
+- Tests never call the API.
+
+A Gemini run makes 10 calls, so expect about 1 minute.
 
 Each run writes its table to `eval/reports/m1_<backend>.md`.
 
 ## Results
 
-> ⚠️ **These numbers come from the simulated LLM** ([sandbox/simulated_llm.py](../../sandbox/simulated_llm.py)), not a real model. The simulator follows instructions perfectly but, by design, only "reads" the first two days of raw CSV. That stands in for the known weakness of computing over thousands of raw numbers. These numbers show the *mechanism* and the eval harness; they are **not** evidence about real LLM performance. Rerun with `--llm anthropic` for real numbers.
+### Real model: Gemini (`gemini-3.6-flash`, run 2026-11-15)
 
-Backend: `mock` (simulated LLM)
+| Condition | Key facts correct | Cases fully correct | Unsupported-number lines | LLM calls |
+|---|---|---|---|---|
+| (a) direct generation | 26/26 (100%) | 5/5 | 1 | 5 |
+| (b) decomposed workflow | 26/26 (100%) | 5/5 | 0 | 5 |
+
+The full run took about 8 minutes, mostly the large direct-generation prompts. The report is saved in `eval/reports/m1_gemini.md`.
+
+**Reading it honestly:**
+- On this small eval, Gemini got every key fact right *even with direct generation*.
+- The only difference: direct generation produced **1 line whose numbers don't match the data**, against 0 for the workflow. That's a small, single-run difference; with one run per case we can't tell whether it's consistent.
+- Our 5 cases are easy for a strong model: clear injected events, generous tolerances. To separate (a) from (b), the eval needs harder cases: more subtle events, longer periods, more signals, or stricter number checks.
+
+### Simulated LLM (offline, for tests and the mechanism)
+
+> ⚠️ The simulator ([sandbox/simulated_llm.py](../../sandbox/simulated_llm.py)) only "reads" the first two days of raw CSV by design, so the gap below is **built in**. It does not predict real-model behaviour, as the Gemini run above shows.
 
 | Condition | Key facts correct | Cases fully correct | Unsupported-number lines | LLM calls |
 |---|---|---|---|---|
 | (a) direct generation | 20/26 (77%) | 2/5 | 11 | 5 |
 | (b) decomposed workflow | 26/26 (100%) | 5/5 | 0 | 5 |
-| (a) direct generation, real model | not run yet | | | |
-| (b) decomposed workflow, real model | not run yet | | | |
-
-Where (a) fails: it misses the Thursday, Saturday and Sunday episodes and the Friday gap, and reports the wrong max HR in 2 cases. Its 11 unsupported lines are numbers that don't match the full week.
 
 ## What I learned
 
@@ -80,7 +102,8 @@ Where (a) fails: it misses the Thursday, Saturday and Sunday episodes and the Fr
 - **The workflow costs the same number of LLM calls (1 per case) and a much smaller prompt:** a short JSON fact sheet instead of 2,016 rows.
 - **Low autonomy is a feature here.** For a clinical summary, a fixed and auditable sequence of steps is easier to defend than letting the model choose its own process.
 - **Build the eval first.** Expected facts that come from the case *design* gave an objective score without hand-grading text. Using a fixed output format is what made the summaries parseable.
-- **Eval caveat:** with the simulator, the gap between (a) and (b) is partly built in. The real-model run is the actual experiment.
+- **Real models can beat your assumptions.** Gemini handled 2,016 raw readings well on these cases, so the simulator's built-in weakness was too pessimistic. The workflow's advantage on this eval is smaller than expected (1 vs 0 unsupported-number lines). Its other advantages still hold: a much smaller prompt, much faster runs, every number traceable to code, and an audit trail. Those matter for a clinical tool even when accuracy ties.
+- **An eval that every condition aces can't tell them apart.** The next step is harder cases. A mocked result is not a substitute for a real run.
 
 ## How this maps to our project
 

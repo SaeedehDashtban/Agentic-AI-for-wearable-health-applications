@@ -1,0 +1,75 @@
+[
+  {
+    "end_utc": "2026-03-02T10:40:00Z",
+    "expected_flag": "HIGH_HR_AT_REST",
+    "is_decoy": false,
+    "label_id": "SYN-0009-E1",
+    "modalities": [
+      "heart_rate",
+      "steps"
+    ],
+    "params": {
+      "bpm": 140,
+      "day": 0,
+      "duration_min": 40,
+      "start_hour": 10
+    },
+    "severity": "urgent-review",
+    "start_utc": "2026-03-02T10:00:00Z",
+    "type": "tachycardia_episode"
+  },
+  {
+    "end_utc": "2026-03-06T10:00:00Z",
+    "expected_flag": "DATA_GAP",
+    "is_decoy": false,
+    "label_id": "SYN-0009-E2",
+    "modalities": [
+      "heart_rate",
+      "steps"
+    ],
+    "params": {
+      "day": 4,
+      "device": "fitbit",
+      "duration_min": 600,
+      "start_hour": 0
+    },
+    "severity": "info",
+    "start_utc": "2026-03-06T00:00:00Z",
+    "type": "missing_sensor_data"
+  },
+  {
+    "end_utc": "2026-03-07T20:01:00Z",
+    "expected_flag": "MISSED_MEDICATION",
+    "is_decoy": false,
+    "label_id": "SYN-0009-E3",
+    "modalities": [
+      "dose_event"
+    ],
+    "params": {
+      "count": 2,
+      "day": 5,
+      "time": "08:00"
+    },
+    "severity": "review",
+    "start_utc": "2026-03-07T08:00:00Z",
+    "type": "missed_medication"
+  },
+  {
+    "end_utc": "2026-03-08T12:00:00Z",
+    "expected_flag": null,
+    "is_decoy": true,
+    "label_id": "SYN-0009-E4",
+    "modalities": [
+      "heart_rate",
+      "steps"
+    ],
+    "params": {
+      "day": 6,
+      "duration_min": 60,
+      "start_hour": 11
+    },
+    "severity": null,
+    "start_utc": "2026-03-08T11:00:00Z",
+    "type": "exercise_session"
+  }
+]

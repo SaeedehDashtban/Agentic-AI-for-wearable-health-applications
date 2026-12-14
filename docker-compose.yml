@@ -1,0 +1,38 @@
+# Local sandbox: synthetic cohort + read-only mock Technohealth API.
+#   docker compose up --build          -> http://localhost:8000/docs
+#   docker compose run --rm generator  -> regenerate the cohort
+# Synthetic data only. The API is reachable from this machine only (127.0.0.1).
+
+services:
+  generator:
+    build: .
+    command: ["python", "-m", "sandbox.generator",
+              "--cohort", "sandbox/cohorts/default.json", "--out", "/data"]
+    volumes:
+      - synthetic-data:/data
+
+  mock-api:
+    build: .
+    depends_on:
+      generator:
+        condition: service_completed_successfully
+    volumes:
+      - synthetic-data:/data:ro          # read-only: the API can never change the data
+      - sandbox-logs:/logs
+    environment:
+      SANDBOX_DATA_DIR: /data
+      SANDBOX_API_KEY: ${SANDBOX_API_KEY:-local-dev-key}
+      SANDBOX_AUDIT_LOG: /logs/audit.jsonl
+      SANDBOX_FAULTS: ${SANDBOX_FAULTS:-}
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+volumes:
+  synthetic-data:
+  sandbox-logs:

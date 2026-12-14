@@ -1,0 +1,73 @@
+{
+  "cohort": "default",
+  "description": "10 synthetic patients covering every anomaly type at least once, plus decoys (must NOT be flagged), a normal patient and a messy-data patient. Days: 0=Mon ... 6=Sun.",
+  "start_utc": "2026-03-02T00:00:00Z",
+  "days": 7,
+  "patients": [
+    {"patient_id": "SYN-0001", "seed": 101, "age_band": "30-39", "sex": "F", "baseline_rhr": 60,
+     "events": []},
+
+    {"patient_id": "SYN-0002", "seed": 102, "age_band": "50-59", "sex": "M", "baseline_rhr": 66,
+     "has_medications": true,
+     "events": [
+       {"type": "tachycardia_episode", "day": 3, "start_hour": 14, "duration_min": 60, "bpm": 150},
+       {"type": "exercise_session", "day": 1, "start_hour": 18, "duration_min": 45}
+     ]},
+
+    {"patient_id": "SYN-0003", "seed": 103, "age_band": "40-49", "sex": "F", "baseline_rhr": 62,
+     "chronotype_shift_h": 0.5,
+     "events": [
+       {"type": "poor_sleep_streak", "start_night": 2, "nights": 3, "max_hours": 5.0},
+       {"type": "late_night", "night": 0, "hours": 5.5}
+     ]},
+
+    {"patient_id": "SYN-0004", "seed": 104, "age_band": "60-69", "sex": "M", "baseline_rhr": 64,
+     "has_medications": true,
+     "events": [
+       {"type": "missed_medication", "day": 2, "time": "20:00", "count": 3},
+       {"type": "late_dose", "day": 0, "time": "08:00", "delay_min": 100}
+     ]},
+
+    {"patient_id": "SYN-0005", "seed": 105, "age_band": "20-29", "sex": "F", "baseline_rhr": 58,
+     "activity_level": 1.3,
+     "events": [
+       {"type": "missing_sensor_data", "device": "fitbit", "day": 1, "start_hour": 8, "duration_min": 720},
+       {"type": "missing_sensor_data", "device": "empatica", "day": 3, "start_hour": 0, "duration_min": 1440}
+     ]},
+
+    {"patient_id": "SYN-0006", "seed": 106, "age_band": "70-79", "sex": "M", "baseline_rhr": 56,
+     "events": [
+       {"type": "bradycardia_episode", "day": 5, "start_hour": 2, "duration_min": 45, "bpm": 37},
+       {"type": "elevated_resting_hr", "days": [3, 4], "delta_bpm": 12}
+     ]},
+
+    {"patient_id": "SYN-0007", "seed": 107, "age_band": "40-49", "sex": "F", "baseline_rhr": 63,
+     "events": [
+       {"type": "sedentary_day", "day": 6},
+       {"type": "stress_episode", "day": 2, "start_hour": 15, "duration_min": 40}
+     ]},
+
+    {"patient_id": "SYN-0008", "seed": 108, "age_band": "30-39", "sex": "M", "baseline_rhr": 61,
+     "events": [
+       {"type": "sensor_artifact", "modality": "heart_rate", "kind": "flatline", "day": 0, "start_hour": 10, "duration_min": 60},
+       {"type": "sensor_artifact", "modality": "eda", "kind": "spike", "day": 3, "start_hour": 11, "duration_min": 30}
+     ]},
+
+    {"patient_id": "SYN-0009", "seed": 109, "age_band": "50-59", "sex": "F", "baseline_rhr": 65,
+     "has_medications": true, "activity_level": 0.8,
+     "events": [
+       {"type": "tachycardia_episode", "day": 0, "start_hour": 10, "duration_min": 40, "bpm": 140},
+       {"type": "missing_sensor_data", "device": "fitbit", "day": 4, "start_hour": 0, "duration_min": 600},
+       {"type": "missed_medication", "day": 5, "time": "08:00", "count": 2},
+       {"type": "exercise_session", "day": 6, "start_hour": 11, "duration_min": 60}
+     ]},
+
+    {"patient_id": "SYN-0010", "seed": 110, "age_band": "30-39", "sex": "M", "baseline_rhr": 59,
+     "has_medications": true, "activity_level": 1.2,
+     "events": [
+       {"type": "exercise_session", "day": 2, "start_hour": 7, "duration_min": 50},
+       {"type": "late_night", "night": 4, "hours": 5.5},
+       {"type": "late_dose", "day": 3, "time": "20:00", "delay_min": 110}
+     ]}
+  ]
+}

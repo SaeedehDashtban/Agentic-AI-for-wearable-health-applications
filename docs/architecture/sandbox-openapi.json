@@ -1,0 +1,1245 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Mock Technohealth API (sandbox)",
+    "description": "Synthetic data only. Read-only. Contract v0: every endpoint and field is a design assumption, not the real Technohealth API.",
+    "version": "v0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v0/patients": {
+      "get": {
+        "summary": "List Patients",
+        "operationId": "list_patients_v0_patients_get",
+        "parameters": [
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response List Patients V0 Patients Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v0/patients/{patient_id}": {
+      "get": {
+        "summary": "Get Patient",
+        "operationId": "get_patient_v0_patients__patient_id__get",
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Patient Id"
+            }
+          },
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Patient"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v0/patients/{patient_id}/devices": {
+      "get": {
+        "summary": "Get Devices",
+        "operationId": "get_devices_v0_patients__patient_id__devices_get",
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Patient Id"
+            }
+          },
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Device"
+                  },
+                  "title": "Response Get Devices V0 Patients  Patient Id  Devices Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v0/patients/{patient_id}/observations": {
+      "get": {
+        "summary": "Get Observations",
+        "operationId": "get_observations_v0_patients__patient_id__observations_get",
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Patient Id"
+            }
+          },
+          {
+            "name": "modality",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "heart_rate",
+                "steps",
+                "eda",
+                "skin_temp"
+              ],
+              "type": "string",
+              "title": "Modality"
+            }
+          },
+          {
+            "name": "resolution",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "1min",
+                "1h",
+                "1d"
+              ],
+              "type": "string",
+              "default": "1min",
+              "title": "Resolution"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10080,
+              "minimum": 1,
+              "default": 10080,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "End"
+            }
+          },
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservationPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v0/patients/{patient_id}/sleep": {
+      "get": {
+        "summary": "Get Sleep",
+        "operationId": "get_sleep_v0_patients__patient_id__sleep_get",
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Patient Id"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "End"
+            }
+          },
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SleepSession"
+                  },
+                  "title": "Response Get Sleep V0 Patients  Patient Id  Sleep Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v0/patients/{patient_id}/medications": {
+      "get": {
+        "summary": "Get Medications",
+        "operationId": "get_medications_v0_patients__patient_id__medications_get",
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Patient Id"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "End"
+            }
+          },
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicationView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v0/patients/{patient_id}/coverage": {
+      "get": {
+        "summary": "Get Coverage",
+        "operationId": "get_coverage_v0_patients__patient_id__coverage_get",
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Patient Id"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "End"
+            }
+          },
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoverageView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v0/patients/{patient_id}/daily-summary": {
+      "get": {
+        "summary": "Get Daily Summary",
+        "operationId": "get_daily_summary_v0_patients__patient_id__daily_summary_get",
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Patient Id"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "End"
+            }
+          },
+          {
+            "name": "x-api-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DailySummary"
+                  },
+                  "title": "Response Get Daily Summary V0 Patients  Patient Id  Daily Summary Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AggregatedObservation": {
+        "properties": {
+          "bucket_start_utc": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Bucket Start Utc"
+          },
+          "modality": {
+            "type": "string",
+            "enum": [
+              "heart_rate",
+              "steps",
+              "eda",
+              "skin_temp"
+            ],
+            "title": "Modality"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "n_samples": {
+            "type": "integer",
+            "title": "N Samples"
+          },
+          "coverage_pct": {
+            "type": "number",
+            "title": "Coverage Pct"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "bucket_start_utc",
+          "modality",
+          "value",
+          "unit",
+          "n_samples",
+          "coverage_pct"
+        ],
+        "title": "AggregatedObservation",
+        "description": "One bucket at 1h/1d resolution. ``value`` is a mean (sum for steps)."
+      },
+      "Coverage": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "modality": {
+            "type": "string",
+            "enum": [
+              "heart_rate",
+              "steps",
+              "eda",
+              "skin_temp"
+            ],
+            "title": "Modality"
+          },
+          "coverage_pct": {
+            "type": "number",
+            "title": "Coverage Pct"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "day",
+          "modality",
+          "coverage_pct"
+        ],
+        "title": "Coverage"
+      },
+      "CoverageView": {
+        "properties": {
+          "coverage": {
+            "items": {
+              "$ref": "#/components/schemas/Coverage"
+            },
+            "type": "array",
+            "title": "Coverage"
+          },
+          "wear_periods": {
+            "items": {
+              "$ref": "#/components/schemas/WearPeriod"
+            },
+            "type": "array",
+            "title": "Wear Periods"
+          }
+        },
+        "type": "object",
+        "required": [
+          "coverage",
+          "wear_periods"
+        ],
+        "title": "CoverageView"
+      },
+      "DailySummary": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "resting_hr_bpm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resting Hr Bpm"
+          },
+          "steps_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Steps Total"
+          },
+          "sleep_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Minutes"
+          },
+          "hr_coverage_pct": {
+            "type": "number",
+            "title": "Hr Coverage Pct"
+          },
+          "doses_scheduled": {
+            "type": "integer",
+            "title": "Doses Scheduled"
+          },
+          "doses_taken": {
+            "type": "integer",
+            "title": "Doses Taken"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "day",
+          "resting_hr_bpm",
+          "steps_total",
+          "sleep_minutes",
+          "hr_coverage_pct",
+          "doses_scheduled",
+          "doses_taken"
+        ],
+        "title": "DailySummary"
+      },
+      "Device": {
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "title": "Device Id"
+          },
+          "vendor": {
+            "type": "string",
+            "enum": [
+              "fitbit",
+              "empatica",
+              "app"
+            ],
+            "title": "Vendor"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "modalities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Modalities"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "device_id",
+          "vendor",
+          "model",
+          "modalities"
+        ],
+        "title": "Device"
+      },
+      "DoseEvent": {
+        "properties": {
+          "med_id": {
+            "type": "string",
+            "title": "Med Id"
+          },
+          "scheduled_utc": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Scheduled Utc"
+          },
+          "taken_utc": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taken Utc"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "med_id",
+          "scheduled_utc",
+          "taken_utc"
+        ],
+        "title": "DoseEvent"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Health": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "contract_version": {
+            "type": "string",
+            "title": "Contract Version"
+          },
+          "cohort": {
+            "type": "string",
+            "title": "Cohort"
+          },
+          "generator_version": {
+            "type": "string",
+            "title": "Generator Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "contract_version",
+          "cohort",
+          "generator_version"
+        ],
+        "title": "Health"
+      },
+      "Medication": {
+        "properties": {
+          "med_id": {
+            "type": "string",
+            "title": "Med Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "schedule": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Schedule"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "med_id",
+          "name",
+          "schedule"
+        ],
+        "title": "Medication"
+      },
+      "MedicationView": {
+        "properties": {
+          "medications": {
+            "items": {
+              "$ref": "#/components/schemas/Medication"
+            },
+            "type": "array",
+            "title": "Medications"
+          },
+          "doses": {
+            "items": {
+              "$ref": "#/components/schemas/DoseEvent"
+            },
+            "type": "array",
+            "title": "Doses"
+          }
+        },
+        "type": "object",
+        "required": [
+          "medications",
+          "doses"
+        ],
+        "title": "MedicationView"
+      },
+      "Observation": {
+        "properties": {
+          "timestamp_utc": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp Utc"
+          },
+          "device_id": {
+            "type": "string",
+            "title": "Device Id"
+          },
+          "modality": {
+            "type": "string",
+            "enum": [
+              "heart_rate",
+              "steps",
+              "eda",
+              "skin_temp"
+            ],
+            "title": "Modality"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "quality": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "artifact"
+            ],
+            "title": "Quality",
+            "default": "ok"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "timestamp_utc",
+          "device_id",
+          "modality",
+          "value",
+          "unit"
+        ],
+        "title": "Observation"
+      },
+      "ObservationPage": {
+        "properties": {
+          "patient_id": {
+            "type": "string",
+            "title": "Patient Id"
+          },
+          "modality": {
+            "type": "string",
+            "title": "Modality"
+          },
+          "resolution": {
+            "type": "string",
+            "title": "Resolution"
+          },
+          "items": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Observation"
+                },
+                "type": "array"
+              },
+              {
+                "items": {
+                  "$ref": "#/components/schemas/AggregatedObservation"
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Items"
+          },
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "patient_id",
+          "modality",
+          "resolution",
+          "items",
+          "next_offset"
+        ],
+        "title": "ObservationPage"
+      },
+      "Patient": {
+        "properties": {
+          "patient_id": {
+            "type": "string",
+            "pattern": "^SYN-\\d{4}$",
+            "title": "Patient Id",
+            "description": "synthetic id, never a real one"
+          },
+          "age_band": {
+            "type": "string",
+            "title": "Age Band"
+          },
+          "sex": {
+            "type": "string",
+            "enum": [
+              "F",
+              "M"
+            ],
+            "title": "Sex"
+          },
+          "baseline_rhr_bpm": {
+            "type": "integer",
+            "title": "Baseline Rhr Bpm"
+          },
+          "chronotype_shift_h": {
+            "type": "number",
+            "title": "Chronotype Shift H"
+          },
+          "activity_level": {
+            "type": "number",
+            "title": "Activity Level"
+          },
+          "has_medications": {
+            "type": "boolean",
+            "title": "Has Medications"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "patient_id",
+          "age_band",
+          "sex",
+          "baseline_rhr_bpm",
+          "chronotype_shift_h",
+          "activity_level",
+          "has_medications"
+        ],
+        "title": "Patient"
+      },
+      "SleepSession": {
+        "properties": {
+          "night_of": {
+            "type": "string",
+            "format": "date",
+            "title": "Night Of"
+          },
+          "start_utc": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start Utc"
+          },
+          "end_utc": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End Utc"
+          },
+          "minutes_asleep": {
+            "type": "integer",
+            "title": "Minutes Asleep"
+          },
+          "minutes_awake": {
+            "type": "integer",
+            "title": "Minutes Awake"
+          },
+          "deep_min": {
+            "type": "integer",
+            "title": "Deep Min"
+          },
+          "light_min": {
+            "type": "integer",
+            "title": "Light Min"
+          },
+          "rem_min": {
+            "type": "integer",
+            "title": "Rem Min"
+          },
+          "efficiency_pct": {
+            "type": "number",
+            "title": "Efficiency Pct"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "night_of",
+          "start_utc",
+          "end_utc",
+          "minutes_asleep",
+          "minutes_awake",
+          "deep_min",
+          "light_min",
+          "rem_min",
+          "efficiency_pct"
+        ],
+        "title": "SleepSession"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "WearPeriod": {
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "title": "Device Id"
+          },
+          "on_utc": {
+            "type": "string",
+            "format": "date-time",
+            "title": "On Utc"
+          },
+          "off_utc": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Off Utc"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "device_id",
+          "on_utc",
+          "off_utc"
+        ],
+        "title": "WearPeriod"
+      }
+    }
+  }
+}

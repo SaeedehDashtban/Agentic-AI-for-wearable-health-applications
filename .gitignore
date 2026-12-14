@@ -220,3 +220,10 @@ __marimo__/
 .streamlit/secrets.toml
 CLAUDE.md
 papers/
+
+# Generated synthetic cohorts (regenerate with python -m sandbox.generator); only the small sample is committed
+data/synthetic/*
+!data/synthetic/.gitkeep
+!data/synthetic/sample/
+# Sandbox audit logs
+logs/

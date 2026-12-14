@@ -1,4 +1,7 @@
 pytest>=8.0
 ruff>=0.6
 python-dotenv>=1.0
-# Optional, only for LLM_PROVIDER=anthropic (real model runs):  pip install anthropic
+google-genai>=1.0  # Gemini SDK, used when LLM_PROVIDER=gemini
+fastapi>=0.110      # mock Technohealth API (sandbox/api)
+uvicorn>=0.29       # runs the mock API
+httpx>=0.27         # HTTP client for the agent + FastAPI test client

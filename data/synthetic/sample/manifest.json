@@ -1,0 +1,11 @@
+{
+  "cohort": "sample",
+  "config_sha256": "14d4c51e58274f3c96a4f9de466ce82a7ff5f7db8ce6349c2862e870128ab41d",
+  "contract_version": "v0",
+  "days": 7,
+  "generator_version": "0.1.0",
+  "patients": [
+    "SYN-0009"
+  ],
+  "start_utc": "2026-03-02T00:00:00Z"
+}

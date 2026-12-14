@@ -1,0 +1,16 @@
+{
+  "cohort": "sample",
+  "description": "Small committed sample (1 patient, same as SYN-0009 in default): tachycardia, data gap, missed meds, exercise decoy.",
+  "start_utc": "2026-03-02T00:00:00Z",
+  "days": 7,
+  "patients": [
+    {"patient_id": "SYN-0009", "seed": 109, "age_band": "50-59", "sex": "F", "baseline_rhr": 65,
+     "has_medications": true, "activity_level": 0.8,
+     "events": [
+       {"type": "tachycardia_episode", "day": 0, "start_hour": 10, "duration_min": 40, "bpm": 140},
+       {"type": "missing_sensor_data", "device": "fitbit", "day": 4, "start_hour": 0, "duration_min": 600},
+       {"type": "missed_medication", "day": 5, "time": "08:00", "count": 2},
+       {"type": "exercise_session", "day": 6, "start_hour": 11, "duration_min": 60}
+     ]}
+  ]
+}

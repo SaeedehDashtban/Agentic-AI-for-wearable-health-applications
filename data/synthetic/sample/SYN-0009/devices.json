@@ -1,0 +1,21 @@
+[
+  {
+    "device_id": "FB-0009",
+    "modalities": [
+      "heart_rate",
+      "steps",
+      "sleep"
+    ],
+    "model": "fitbit-simulated",
+    "vendor": "fitbit"
+  },
+  {
+    "device_id": "EMP-0009",
+    "modalities": [
+      "eda",
+      "skin_temp"
+    ],
+    "model": "empatica-simulated",
+    "vendor": "empatica"
+  }
+]

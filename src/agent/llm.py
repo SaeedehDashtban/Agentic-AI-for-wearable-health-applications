@@ -4,7 +4,8 @@ Backends:
 - ``MockLLM``: wraps a Python function (prompt -> text). Offline and deterministic; used by tests
   and by the tutorials' simulated LLM.
 - ``ScriptedLLM``: returns pre-written responses in order. For unit tests.
-- ``AnthropicLLM``: real model via the Anthropic SDK (optional dependency, opt-in through .env).
+- ``GeminiLLM``: Google Gemini via the official ``google-genai`` SDK. Key from GEMINI_API_KEY,
+  model from ``agent.config``. Retries 429s with exponential backoff and can space out calls.
 
 All clients record their calls in ``.calls`` so we can count LLM calls (cost) and audit prompts.
 """
@@ -12,9 +13,13 @@ All clients record their calls in ``.calls`` so we can count LLM calls (cost) an
 from __future__ import annotations
 
 import os
+import random
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Protocol
+from typing import Any, Protocol
+
+from agent import config
 
 
 class LLMError(RuntimeError):
@@ -26,6 +31,7 @@ class LLMCall:
     prompt: str
     system: str | None
     response: str
+    model: str | None = None  # which model actually answered (audit trail)
 
 
 class LLMClient(Protocol):
@@ -43,7 +49,7 @@ class MockLLM:
 
     def complete(self, prompt: str, *, system: str | None = None) -> str:
         response = self.responder(prompt)
-        self.calls.append(LLMCall(prompt, system, response))
+        self.calls.append(LLMCall(prompt, system, response, "mock"))
         return response
 
 
@@ -58,51 +64,127 @@ class ScriptedLLM:
         if len(self.calls) >= len(self.responses):
             raise LLMError("ScriptedLLM ran out of responses")
         response = self.responses[len(self.calls)]
-        self.calls.append(LLMCall(prompt, system, response))
+        self.calls.append(LLMCall(prompt, system, response, "scripted"))
         return response
 
 
-DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-5"
+def is_retryable(exc: Exception) -> bool:
+    """True for transient HTTP errors (429 rate limit, 503 overloaded).
+
+    google-genai's ``errors.APIError`` carries the HTTP status in ``.code``.
+    """
+    return getattr(exc, "code", None) in config.RETRYABLE_STATUS_CODES
+
+
+def backoff_delay(attempt: int, base: float, cap: float) -> float:
+    """Exponential backoff with jitter: base * 2^(attempt-1), plus up to 1 s, capped."""
+    return min(base * 2 ** (attempt - 1) + random.uniform(0, 1), cap)
+
+
+_LAST_GEMINI_CALL: list[float] = []  # process-wide: rate limits are per API key, not per client
+_UNAVAILABLE_UNTIL: dict[str, float] = {}  # model -> monotonic time it may be tried again
 
 
 @dataclass
-class AnthropicLLM:
-    """Real model through the Anthropic SDK. Requires ``pip install anthropic`` and credentials."""
+class GeminiLLM:
+    """Google Gemini through ``google-genai``.
 
-    model: str = DEFAULT_ANTHROPIC_MODEL
-    effort: str = "medium"
-    max_tokens: int = 16000
+    ``client`` and ``sleep`` can be injected so tests run offline without real waits.
+    """
+
+    model: str = config.GEMINI_MODEL
+    fallback_models: list[str] = field(default_factory=lambda: list(config.GEMINI_FALLBACK_MODELS))
+    min_interval_s: float = 0.0  # minimum spacing between calls
+    max_attempts: int = config.RETRY_MAX_ATTEMPTS  # per model
+    base_delay_s: float = config.RETRY_BASE_DELAY_S
+    max_delay_s: float = config.RETRY_MAX_DELAY_S
+    client: Any = None
+    sleep: Callable[[float], None] = time.sleep
+    log: Callable[[str], None] = print  # retry/fallback notices, so long waits are visible
     calls: list[LLMCall] = field(default_factory=list)
 
     def __post_init__(self) -> None:
-        try:
-            import anthropic
-        except ImportError as exc:  # pragma: no cover - depends on local install
-            raise LLMError("LLM_PROVIDER=anthropic needs `pip install anthropic`") from exc
-        self._client = anthropic.Anthropic()
+        if self.client is None:
+            api_key = os.getenv("GEMINI_API_KEY")
+            if not api_key:
+                raise LLMError("GEMINI_API_KEY is not set (put it in .env)")
+            try:
+                from google import genai
+                from google.genai import types
+            except ImportError as exc:  # pragma: no cover - depends on local install
+                raise LLMError("LLM_PROVIDER=gemini needs `pip install google-genai`") from exc
+            # One retry layer only (ours): switch off the SDK's built-in retries and add a timeout.
+            http = types.HttpOptions(timeout=config.REQUEST_TIMEOUT_S * 1000,
+                                     retry_options=types.HttpRetryOptions(attempts=1))
+            self.client = genai.Client(api_key=api_key, http_options=http)
 
-    def complete(self, prompt: str, *, system: str | None = None) -> str:  # pragma: no cover
-        kwargs: dict = {
-            "model": self.model,
-            "max_tokens": self.max_tokens,
-            "messages": [{"role": "user", "content": prompt}],
-            "output_config": {"effort": self.effort},
-            # Server-side fallback: if the model declines, the API retries on a fallback model.
-            "betas": ["server-side-fallback-2026-07-01"],
-            "fallbacks": "default",
-        }
+    def _throttle(self) -> None:
+        if self.min_interval_s and _LAST_GEMINI_CALL:
+            wait = self.min_interval_s - (time.monotonic() - _LAST_GEMINI_CALL[0])
+            if wait > 0:
+                self.sleep(wait)
+
+    def _request(self, model: str, prompt: str, system: str | None):
+        kwargs: dict[str, Any] = {"model": model, "contents": prompt}
         if system:
-            kwargs["system"] = system
-        response = self._client.beta.messages.create(**kwargs)
-        if response.stop_reason == "refusal":
-            raise LLMError("model declined the request")
-        text = "".join(block.text for block in response.content if block.type == "text")
-        self.calls.append(LLMCall(prompt, system, text))
-        return text
+            from google.genai import types
+
+            kwargs["config"] = types.GenerateContentConfig(system_instruction=system)
+        return self.client.models.generate_content(**kwargs)
+
+    def _try_model(self, model: str, prompt: str, system: str | None):
+        """Up to ``max_attempts`` tries with exponential backoff on retryable errors."""
+        for attempt in range(1, self.max_attempts + 1):
+            self._throttle()
+            try:
+                return self._request(model, prompt, system)
+            except Exception as exc:  # SDK raises google.genai.errors.APIError subclasses
+                if not is_retryable(exc) or attempt == self.max_attempts:
+                    raise
+                delay = backoff_delay(attempt, self.base_delay_s, self.max_delay_s)
+                self.log(f"  [gemini] {model}: HTTP {getattr(exc, 'code', '?')}, retry {attempt}/"
+                         f"{self.max_attempts - 1} in {delay:.0f}s")
+                self.sleep(delay)
+            finally:
+                _LAST_GEMINI_CALL[:] = [time.monotonic()]
+        raise AssertionError("unreachable")  # pragma: no cover
+
+    def complete(self, prompt: str, *, system: str | None = None) -> str:
+        chain = [self.model, *[m for m in self.fallback_models if m != self.model]]
+        now = time.monotonic()
+        # Skip models that just exhausted their retries. If every model is cooling down, try the
+        # one whose cooldown ends soonest (it failed longest ago), not simply the last in the list.
+        models = [m for m in chain if _UNAVAILABLE_UNTIL.get(m, 0) <= now]
+        if not models:
+            models = [min(chain, key=lambda m: _UNAVAILABLE_UNTIL.get(m, 0))]
+        for i, model in enumerate(models):
+            try:
+                response = self._try_model(model, prompt, system)
+            except Exception as exc:
+                if is_retryable(exc):
+                    _UNAVAILABLE_UNTIL[model] = time.monotonic() + config.MODEL_COOLDOWN_S
+                if is_retryable(exc) and i + 1 < len(models):
+                    code = getattr(exc, "code", "?")
+                    self.log(f"  [gemini] {model} still unavailable (HTTP {code}); "
+                             f"falling back to {models[i + 1]}")
+                    continue
+                raise
+            text = getattr(response, "text", None)
+            if not text:
+                raise LLMError(f"Gemini ({model}) returned no text (empty or blocked response)")
+            self.calls.append(LLMCall(prompt, system, text, model))
+            return text
+        raise AssertionError("unreachable")  # pragma: no cover
 
 
-def get_llm(provider: str | None = None, *, mock_responder: Callable[[str], str] | None = None):
-    """Build the configured client. Defaults to ``LLM_PROVIDER`` from the environment, else mock."""
+def get_llm(provider: str | None = None, *, mock_responder: Callable[[str], str] | None = None,
+            min_interval_s: float = 0.0, model: str | None = None,
+            fallback: bool = True) -> LLMClient:
+    """Build the configured client. Defaults to ``LLM_PROVIDER`` from the environment, else mock.
+
+    For Gemini: ``model`` overrides ``config.GEMINI_MODEL``; ``fallback=False`` pins that one
+    model (no switching to other models), so every call in an experiment uses the same model.
+    """
     try:
         from dotenv import load_dotenv
 
@@ -114,7 +196,11 @@ def get_llm(provider: str | None = None, *, mock_responder: Callable[[str], str]
         if mock_responder is None:
             raise LLMError("mock provider needs a mock_responder")
         return MockLLM(mock_responder)
-    if provider == "anthropic":
-        model = os.getenv("LLM_MODEL") or DEFAULT_ANTHROPIC_MODEL
-        return AnthropicLLM(model=model)
+    if provider == "gemini":
+        kwargs: dict[str, Any] = {"min_interval_s": min_interval_s}
+        if model:
+            kwargs["model"] = model
+        if not fallback:
+            kwargs["fallback_models"] = []
+        return GeminiLLM(**kwargs)
     raise LLMError(f"unknown LLM_PROVIDER: {provider!r}")
