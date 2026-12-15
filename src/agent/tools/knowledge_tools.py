@@ -28,7 +28,7 @@ class _Strict(BaseModel):
 
 class GuidelineQuery(_Strict):
     query: str = Field(min_length=3, max_length=300)
-    k: int = Field(default=3, ge=1, le=5)
+    k: int = Field(default=3, ge=1, le=10)
     collections: list[Collection] = Field(
         default_factory=lambda: ["clinical_guidelines", "agent_rules", "platform_docs"],
         min_length=1)
@@ -54,7 +54,7 @@ class GuidelinePassages(_Strict):
 
 class HistoryQuery(_Strict):
     query: str = Field(min_length=3, max_length=300)
-    k: int = Field(default=3, ge=1, le=5)
+    k: int = Field(default=3, ge=1, le=10)
     record_types: list[Literal["summary", "anomaly", "data_quality"]] | None = None
     rule_id: str | None = Field(default=None, pattern=RULE_ID)
 

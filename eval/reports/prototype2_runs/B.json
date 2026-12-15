@@ -1,0 +1,244 @@
+{
+ "runs": {
+  "P1": {
+   "development": {
+    "SYN-0001": {
+     "patient_id": "SYN-0001",
+     "status": "awaiting_review",
+     "wall_s": 9.347,
+     "llm_calls": 1,
+     "llm_latency_ms": 8122.9,
+     "tokens_in": 1810,
+     "tokens_out": 217,
+     "models": [
+      "gemini-3.6-flash"
+     ],
+     "tool_calls": 8,
+     "narrative_source": "llm",
+     "narrative_attempts": 1,
+     "quota_error": false,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0,
+     "decoy_fp": 0,
+     "draft_issues": 0,
+     "draft_sentences": 5,
+     "final_issues": 0,
+     "mode": "p1",
+     "overrides": {}
+    },
+    "SYN-0002": {
+     "patient_id": "SYN-0002",
+     "status": "awaiting_review",
+     "wall_s": 68.975,
+     "llm_calls": 4,
+     "llm_latency_ms": 67510.9,
+     "tokens_in": 9443,
+     "tokens_out": 1400,
+     "models": [
+      "gemini-3.6-flash"
+     ],
+     "tool_calls": 11,
+     "narrative_source": "llm",
+     "narrative_attempts": 1,
+     "quota_error": false,
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "decoy_fp": 0,
+     "draft_issues": 0,
+     "draft_sentences": 7,
+     "final_issues": 0,
+     "mode": "p1",
+     "overrides": {}
+    },
+    "SYN-0003": {
+     "patient_id": "SYN-0003",
+     "status": "awaiting_review",
+     "wall_s": 60.812,
+     "llm_calls": 4,
+     "llm_latency_ms": 59382.3,
+     "tokens_in": 8021,
+     "tokens_out": 1098,
+     "models": [
+      "gemini-3.6-flash"
+     ],
+     "tool_calls": 10,
+     "narrative_source": "llm",
+     "narrative_attempts": 1,
+     "quota_error": false,
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "decoy_fp": 0,
+     "draft_issues": 0,
+     "draft_sentences": 4,
+     "final_issues": 0,
+     "mode": "p1",
+     "overrides": {}
+    },
+    "SYN-0004": {
+     "patient_id": "SYN-0004",
+     "status": "awaiting_review",
+     "wall_s": 54.882,
+     "llm_calls": 3,
+     "llm_latency_ms": 53181.6,
+     "tokens_in": 7041,
+     "tokens_out": 1298,
+     "models": [
+      "gemini-3.6-flash"
+     ],
+     "tool_calls": 10,
+     "narrative_source": "llm",
+     "narrative_attempts": 1,
+     "quota_error": false,
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "decoy_fp": 0,
+     "draft_issues": 0,
+     "draft_sentences": 6,
+     "final_issues": 0,
+     "mode": "p1",
+     "overrides": {}
+    },
+    "SYN-0005": {
+     "patient_id": "SYN-0005",
+     "status": "awaiting_review",
+     "wall_s": 52.963,
+     "llm_calls": 2,
+     "llm_latency_ms": 52094.2,
+     "tokens_in": 4861,
+     "tokens_out": 411,
+     "models": [
+      "gemini-3.6-flash"
+     ],
+     "tool_calls": 8,
+     "narrative_source": "llm",
+     "narrative_attempts": 2,
+     "quota_error": false,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0,
+     "decoy_fp": 0,
+     "draft_issues": 1,
+     "draft_sentences": 5,
+     "final_issues": 0,
+     "mode": "p1",
+     "overrides": {}
+    },
+    "SYN-0006": {
+     "patient_id": "SYN-0006",
+     "status": "awaiting_review",
+     "wall_s": 81.995,
+     "llm_calls": 5,
+     "llm_latency_ms": 80414.3,
+     "tokens_in": 12682,
+     "tokens_out": 1323,
+     "models": [
+      "gemini-3.6-flash"
+     ],
+     "tool_calls": 10,
+     "narrative_source": "llm",
+     "narrative_attempts": 2,
+     "quota_error": false,
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "decoy_fp": 0,
+     "draft_issues": 1,
+     "draft_sentences": 6,
+     "final_issues": 0,
+     "mode": "p1",
+     "overrides": {}
+    },
+    "SYN-0007": {
+     "patient_id": "SYN-0007",
+     "status": "awaiting_review",
+     "wall_s": 65.944,
+     "llm_calls": 4,
+     "llm_latency_ms": 64093.7,
+     "tokens_in": 9126,
+     "tokens_out": 1357,
+     "models": [
+      "gemini-3.6-flash"
+     ],
+     "tool_calls": 10,
+     "narrative_source": "llm",
+     "narrative_attempts": 1,
+     "quota_error": false,
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "decoy_fp": 0,
+     "draft_issues": 0,
+     "draft_sentences": 8,
+     "final_issues": 0,
+     "mode": "p1",
+     "overrides": {}
+    },
+    "SYN-0008": {
+     "patient_id": "SYN-0008",
+     "status": "awaiting_review",
+     "wall_s": 25.592,
+     "llm_calls": 1,
+     "llm_latency_ms": 24647.2,
+     "tokens_in": 2175,
+     "tokens_out": 84,
+     "models": [
+      "gemini-3.6-flash"
+     ],
+     "tool_calls": 8,
+     "narrative_source": "llm",
+     "narrative_attempts": 1,
+     "quota_error": false,
+     "tp": 0,
+     "fp": 0,
+     "fn": 0,
+     "decoy_fp": 0,
+     "draft_issues": 0,
+     "draft_sentences": 2,
+     "final_issues": 0,
+     "mode": "p1",
+     "overrides": {}
+    },
+    "SYN-0009": {
+     "patient_id": "SYN-0009",
+     "status": "awaiting_review",
+     "wall_s": 66.007,
+     "llm_calls": 3,
+     "llm_latency_ms": 63775.3,
+     "tokens_in": 8698,
+     "tokens_out": 1375,
+     "models": [
+      "gemini-3.6-flash"
+     ],
+     "tool_calls": 10,
+     "narrative_source": "llm",
+     "narrative_attempts": 1,
+     "quota_error": false,
+     "tp": 2,
+     "fp": 0,
+     "fn": 0,
+     "decoy_fp": 0,
+     "draft_issues": 0,
+     "draft_sentences": 9,
+     "final_issues": 0,
+     "mode": "p1",
+     "overrides": {}
+    }
+   }
+  }
+ },
+ "meta": {
+  "week": "2026-W10",
+  "condition": "B",
+  "model": "gemini-3.6-flash",
+  "temperature": 0.2,
+  "model_fallback": false,
+  "corpus_versions": {
+   "agent_rules": "1bf98e1649936c77",
+   "platform_docs": "67a3e48632b2635f"
+  }
+ }
+}

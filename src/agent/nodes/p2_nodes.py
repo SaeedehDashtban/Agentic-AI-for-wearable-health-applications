@@ -135,7 +135,7 @@ def relate_findings(state: AgentState, ctx: RunContext) -> dict:
         for r in relations:
             words = " and ".join(TYPE_WORDS.get(types[x], types[x]) for x in r.ids)
             _add(kc, r.relation_id, _call(ctx, "relate_findings", "search_guidelines", {
-                "query": f"{words}: how one finding can affect the other", "k": 2,
+                "query": f"{words}: how one finding can affect the other", "k": ctx.retrieval_k,
                 "collections": ["clinical_guidelines", "agent_rules"]}, calls, notes), notes)
     ctx.audit.write("relate_findings", relations=[r.relation_id for r in relations],
                     knowledge=kb is not None, notes=notes[:5])
@@ -152,15 +152,17 @@ def retrieve_context(state: AgentState, ctx: RunContext) -> dict:
             words = TYPE_WORDS.get(a.type, a.type)
             _add(kc, a.anomaly_id, _call(ctx, "retrieve_context", "search_guidelines", {
                 "query": f"{words} {a.rule_id}: what the rule checks and why it can fire",
-                "k": 2, "collections": ["agent_rules"], "rule_id": a.rule_id}, calls, notes),
+                "k": ctx.retrieval_k, "collections": ["agent_rules"], "rule_id": a.rule_id},
+                calls, notes),
                 notes)
             if guidelines:
                 _add(kc, a.anomaly_id, _call(ctx, "retrieve_context", "search_guidelines", {
-                    "query": words, "k": 2, "collections": ["clinical_guidelines"]},
+                    "query": words, "k": ctx.retrieval_k, "collections": ["clinical_guidelines"]},
                     calls, notes), notes)
-            _add(kc, a.anomaly_id, _call(ctx, "retrieve_context", "get_patient_history", {
-                "query": f"{words} {a.rule_id}", "k": 2, "record_types": ["anomaly"],
-                "rule_id": a.rule_id}, calls, notes), notes)
+            if ctx.use_history:
+                _add(kc, a.anomaly_id, _call(ctx, "retrieve_context", "get_patient_history", {
+                    "query": f"{words} {a.rule_id}", "k": ctx.retrieval_k,
+                    "record_types": ["anomaly"], "rule_id": a.rule_id}, calls, notes), notes)
         for i in (state.data_quality.issues if state.data_quality else []):
             rule = DQ_RULE.get(i.type)
             _add(kc, i.issue_id, _call(ctx, "retrieve_context", "search_guidelines", {

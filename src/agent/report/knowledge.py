@@ -22,7 +22,11 @@ from agent.state import GuardrailIssue, KnowledgeContext
 
 CITE_RE = re.compile(r"\[((?:kb|hist):[^\]\s]+)\]")
 FINDING_ID_RE = re.compile(r"\b(A\d+|DQ\d+)\b")
-SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+(?!\[(?:kb|hist):)")
+# Split after sentence punctuation, unless a citation follows (it belongs to that sentence), and
+# after a citation that ends a sentence. Without the second rule, "Fact. [kb:x] Uncited claim."
+# was one "cited" sentence (found by the P2 evaluation tests, 2026-12-14).
+SENTENCE_SPLIT = re.compile(
+    r"(?<=[.!?])\s+(?!\[(?:kb|hist):)|(?<=\])\s+(?=[A-Z0-9\"'(])")
 GUIDELINE_MARKERS = re.compile(
     r"\b(according to|guidelines?|is defined as|are defined as|normal range|typically|"
     r"is considered|are considered|clinically)\b", re.I)

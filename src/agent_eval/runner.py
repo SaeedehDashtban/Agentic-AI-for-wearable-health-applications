@@ -127,7 +127,7 @@ def _narrative_units(report: dict) -> int:
 
 def run_patient(pid: str, start: datetime, client, condition: str, cohort_dir: Path,
                 out_dir: Path, model: str | None = None, mode: str = "p1",
-                knowledge=None) -> RunResult:
+                knowledge=None, ctx_overrides: dict | None = None) -> RunResult:
     """``mode``/``knowledge``: P1 (default) or P2 with the given KnowledgeServices (ADR 0021)."""
     cond = CONDITIONS[condition]
     run_id = f"eval-{condition}-{pid}-{start:%G-W%V}"
@@ -139,7 +139,8 @@ def run_patient(pid: str, start: datetime, client, condition: str, cohort_dir: P
     registry = build_restricted_registry(client, audit=audit)
     registry.knowledge = knowledge if mode == "p2" else None
     ctx = RunContext(registry=registry, audit=audit, rules=load_rules(), llm=llm,
-                     run_dir=run_dir, investigate=cond["investigate"], mode=mode)
+                     run_dir=run_dir, investigate=cond["investigate"], mode=mode,
+                     **(ctx_overrides or {}))
     state = AgentState(config=RunConfig(
         run_id=run_id, patient_id=pid, window_start=start, window_end=start + timedelta(days=7),
         llm_enabled=llm is not None, max_tool_calls=config.MAX_TOOL_CALLS,

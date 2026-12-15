@@ -57,6 +57,8 @@ class RunContext:
     llm_trace: list[dict] = field(default_factory=list)
     mode: str = config.MODE  # "p1" | "p2" (ADR 0021); p2 needs registry.knowledge
     tracer: Any = field(default_factory=lambda: __import__("agent.tracing").tracing.NullTracer())
+    retrieval_k: int = 2  # P2: passages per search (evaluation ablation: 3 / 5 / 10)
+    use_history: bool = True  # P2: retrieve the patient's earlier weeks (ablation: off)
 
     @property
     def llm_available(self) -> bool:

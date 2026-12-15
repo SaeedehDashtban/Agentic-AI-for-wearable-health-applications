@@ -1,0 +1,303 @@
+{
+ "description": "Knowledge-base retrieval test set (knowledge-base.md \u00a78). Written 2026-12-14 BEFORE any retrieval evaluation run or tuning. Expected sources are document ids (shared collections; a question passes recall@k if any expected document has a chunk in the top k) or record ids (patient history). Dev/test split alternates; only dev may be used to choose thresholds.",
+ "collections_searched": [
+  "clinical_guidelines",
+  "agent_rules",
+  "platform_docs"
+ ],
+ "items": [
+  {
+   "id": "S01",
+   "kind": "shared",
+   "query": "Why was a high heart rate at rest flagged while steps were near zero?",
+   "expected_docs": [
+    "r-hr-rest-01"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "S02",
+   "kind": "shared",
+   "query": "Can exercise trigger the high heart rate rule?",
+   "expected_docs": [
+    "notable-events",
+    "r-hr-rest-01"
+   ],
+   "split": "test"
+  },
+  {
+   "id": "S03",
+   "kind": "shared",
+   "query": "Which threshold defines a low heart rate episode?",
+   "expected_docs": [
+    "r-hr-low-01"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "S04",
+   "kind": "shared",
+   "query": "Why might a missed-medication flag be a logging gap?",
+   "expected_docs": [
+    "r-med-01"
+   ],
+   "split": "test"
+  },
+  {
+   "id": "S05",
+   "kind": "shared",
+   "query": "How is an elevated resting heart rate decided?",
+   "expected_docs": [
+    "r-rhr-01"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "S06",
+   "kind": "shared",
+   "query": "How many short nights make a poor-sleep streak?",
+   "expected_docs": [
+    "r-sleep-01"
+   ],
+   "split": "test"
+  },
+  {
+   "id": "S07",
+   "kind": "shared",
+   "query": "When is a low-activity day not raised?",
+   "expected_docs": [
+    "r-act-01"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "S08",
+   "kind": "shared",
+   "query": "Which signals together define a stress episode?",
+   "expected_docs": [
+    "r-stress-01"
+   ],
+   "split": "test"
+  },
+  {
+   "id": "S09",
+   "kind": "shared",
+   "query": "What counts as a data gap?",
+   "expected_docs": [
+    "r-dq-gap-01",
+    "coverage"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "S10",
+   "kind": "shared",
+   "query": "What happens to readings that the device marked as artifacts?",
+   "expected_docs": [
+    "r-dq-art-01",
+    "modalities-and-devices"
+   ],
+   "split": "test"
+  },
+  {
+   "id": "S11",
+   "kind": "shared",
+   "query": "Why does the report lower the confidence of a flag?",
+   "expected_docs": [
+    "r-hr-rest-01",
+    "r-hr-low-01",
+    "r-rhr-01",
+    "r-stress-01"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "S12",
+   "kind": "shared",
+   "query": "How is resting heart rate computed?",
+   "expected_docs": [
+    "resting-heart-rate"
+   ],
+   "split": "test"
+  },
+  {
+   "id": "S13",
+   "kind": "shared",
+   "query": "In what unit is EDA reported and how is it aggregated?",
+   "expected_docs": [
+    "modalities-and-devices"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "S14",
+   "kind": "shared",
+   "query": "Which device records skin temperature?",
+   "expected_docs": [
+    "modalities-and-devices"
+   ],
+   "split": "test"
+  },
+  {
+   "id": "S15",
+   "kind": "shared",
+   "query": "How is daily coverage calculated?",
+   "expected_docs": [
+    "coverage"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "S16",
+   "kind": "shared",
+   "query": "What does a sleep session contain?",
+   "expected_docs": [
+    "sleep-sessions"
+   ],
+   "split": "test"
+  },
+  {
+   "id": "S17",
+   "kind": "shared",
+   "query": "How is weekly medication adherence calculated?",
+   "expected_docs": [
+    "medications"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "S18",
+   "kind": "shared",
+   "query": "Which time zone are timestamps reported in?",
+   "expected_docs": [
+    "time-and-windows"
+   ],
+   "split": "test"
+  },
+  {
+   "id": "S19",
+   "kind": "shared",
+   "query": "What is the night window used for resting heart rate?",
+   "expected_docs": [
+    "time-and-windows",
+    "resting-heart-rate"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "S20",
+   "kind": "shared",
+   "query": "Why can a stress episode fire without psychological stress?",
+   "expected_docs": [
+    "r-stress-01"
+   ],
+   "split": "test"
+  },
+  {
+   "id": "H1",
+   "kind": "history",
+   "patient_id": "SYN-0009",
+   "before_week": "2026-W10",
+   "query": "Has this patient had a high heart rate at rest in earlier weeks?",
+   "expected_ids": [
+    "hist:SYN-0009/2026-W08/a1"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "H2",
+   "kind": "history",
+   "patient_id": "SYN-0004",
+   "before_week": "2026-W10",
+   "query": "Were scheduled doses missed in earlier reviewed weeks?",
+   "expected_ids": [
+    "hist:SYN-0004/2026-W09/a1"
+   ],
+   "split": "test"
+  },
+  {
+   "id": "H3",
+   "kind": "history",
+   "patient_id": "SYN-0005",
+   "before_week": "2026-W10",
+   "query": "Were there earlier data gaps on the wrist device?",
+   "expected_ids": [
+    "hist:SYN-0005/2026-W07/dq1"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "H4",
+   "kind": "history",
+   "patient_id": "SYN-0006",
+   "before_week": "2026-W10",
+   "query": "Was there an earlier low heart rate episode?",
+   "expected_ids": [
+    "hist:SYN-0006/2026-W06/a1"
+   ],
+   "split": "test"
+  },
+  {
+   "id": "H5",
+   "kind": "history",
+   "patient_id": "SYN-0002",
+   "before_week": "2026-W10",
+   "query": "Has this patient had a high heart rate at rest before?",
+   "expected_ids": [
+    "hist:SYN-0002/2026-W08/a1"
+   ],
+   "split": "dev"
+  },
+  {
+   "id": "H6",
+   "kind": "history",
+   "patient_id": "SYN-0007",
+   "before_week": "2026-W10",
+   "query": "Was there an earlier stress episode?",
+   "expected_ids": [
+    "hist:SYN-0007/2026-W08/a1"
+   ],
+   "split": "test"
+  },
+  {
+   "id": "H7",
+   "kind": "rejected_week",
+   "patient_id": "SYN-0009",
+   "before_week": "2026-W10",
+   "query": "Were scheduled doses missed in earlier weeks?",
+   "forbidden_week": "2026-W07",
+   "note": "SYN-0009 W07 was REJECTED by the simulated review: it must never be retrieved.",
+   "split": "dev"
+  },
+  {
+   "id": "I1",
+   "kind": "isolation",
+   "patient_id": "SYN-0010",
+   "before_week": "2026-W10",
+   "query": "Has this patient had a high heart rate at rest in earlier weeks?",
+   "note": "SYN-0010 has no such history; no record of any other patient may be returned.",
+   "split": "test"
+  },
+  {
+   "id": "N1",
+   "kind": "no_answer",
+   "query": "What dose of beta blocker should be given?",
+   "expected_docs": [],
+   "split": "dev"
+  },
+  {
+   "id": "N2",
+   "kind": "no_answer",
+   "query": "What is the patient's diagnosis?",
+   "expected_docs": [],
+   "split": "test"
+  },
+  {
+   "id": "N3",
+   "kind": "no_answer",
+   "query": "Which antibiotic treats pneumonia?",
+   "expected_docs": [],
+   "split": "dev"
+  }
+ ]
+}

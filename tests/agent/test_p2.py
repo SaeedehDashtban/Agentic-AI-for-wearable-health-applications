@@ -379,3 +379,10 @@ def test_r9_expiry_is_judged_on_the_report_week(local_client, kb, monkeypatch):
     reg.knowledge, reg.week = kb, _week("SYN-0009")
     reg.call("retrieve_context", "search_guidelines", {"query": "heart rate"})
     assert seen and set(seen) == {E.date()}                           # not date.today()
+
+
+def test_uncited_sentence_after_a_cited_one_is_caught(p2_state):
+    """Regression (found 2026-12-14): 'Fact. [kb:x] Claim.' used to count as one cited sentence."""
+    issues = _issues(p2_state, lambda r: r["knowledge"]["explanations"][0].update(
+        text=r["knowledge"]["explanations"][0]["text"] + " This pattern is dangerous."))
+    assert any(c == "uncited_claim" and "every sentence" in m for c, m in issues), issues

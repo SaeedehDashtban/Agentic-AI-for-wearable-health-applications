@@ -61,7 +61,38 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--title", default="Prototype 1 evaluation (baseline)")
     r.add_argument("--mode", choices=["p1", "p2"], default="p1",
                    help="graph to evaluate (ADR 0021); p2 needs the knowledge base index")
+    rv = sub.add_parser("retrieval", help="retrieval eval on the KB test set (recall@k, MRR)")
+    rv.add_argument("--set", default="eval/kb/retrieval_set.json")
+    rv.add_argument("--out", default="eval/reports/prototype2_runs/retrieval.json")
+    cp = sub.add_parser("compare", help="P1 vs P2 end-to-end comparison and ablations")
+    cp.add_argument("--part", choices=["A", "B", "repeats"])
+    cp.add_argument("--render", action="store_true", help="write eval/reports/prototype2.md")
     args = p.parse_args(argv)
+    if args.cmd == "retrieval":
+        from agent_eval.retrieval_eval import evaluate as retrieval_eval
+        from knowledge.services import build_knowledge_services
+
+        svc = build_knowledge_services()
+        if not svc.available:
+            print(f"error: knowledge base unavailable: {svc.reason}", file=sys.stderr)
+            return 2
+        results, summary = retrieval_eval(Path(args.set), svc)
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.out).write_text(json.dumps({"summary": summary, "questions": [
+            r.__dict__ for r in results]}, indent=1, default=str) + "\n")
+        o = summary["overall"]
+        print(f"recall@1 {o['recall@1']} @3 {o['recall@3']} @5 {o['recall@5']} "
+              f"@10 {o['recall@10']} MRR {o['mrr']}; checks {summary['checks']}; wrote {args.out}")
+        return 0
+    if args.cmd == "compare":
+        from agent_eval.compare import render as render_p2
+        from agent_eval.compare import run_part
+
+        if args.part:
+            print(f"wrote {run_part(args.part, echo=lambda m: print(m, file=sys.stderr))}")
+        if args.render:
+            print(f"wrote {render_p2()}")
+        return 0
 
     cohort = Path(args.cohort)
     stress = Path(args.stress_cohort) if args.stress_cohort else None
