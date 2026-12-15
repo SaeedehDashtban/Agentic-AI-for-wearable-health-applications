@@ -6,10 +6,10 @@
 |---|---|
 | Retrieval on the test set | ✅ complete (31 questions) |
 | End to end, LLM off (condition A), P1 vs P2 + ablations | ✅ complete (6 configurations × 18 patients = 108 runs) |
-| End to end with Gemini (condition B), P1 vs P2 | ⏳ **9 of 20 runs**: P1 only, development cohort. Stopped by the Gemini free-tier daily quota (`429 RESOURCE_EXHAUSTED`) |
-| Repeatability with Gemini (3 × SYN-0009, P1 and P2) | ⏳ not started (same reason) |
+| End to end with Gemini (condition B), P1 vs P2 | ⏳ **5 of 10 runs** (P1 done; P2 pending). Stopped by the Gemini free-tier daily quota (`429 RESOURCE_EXHAUSTED`) |
+| Repeatability with Gemini (SYN-0009, 2 more runs per mode) | ⏳ not started (same reason) |
 
-The scope of the Gemini part was reduced from 18 patients and 3 repeat patients to the **10 development patients and 1 repeat patient** after the quota stopped the first attempt. The runner now saves every finished run and resumes after a quota stop. To continue on a later day:
+The scope of the Gemini part was reduced twice because of the quota. It now covers the **5 development patients where P2 has something to add**: findings to explain *and* an earlier week to cite (SYN-0002, -0004, -0006, -0007, -0009). Each is run in both modes, so P1 and P2 are compared on the same patients. SYN-0009 gets 2 more runs per mode for repeatability. That's about 9 more runs, roughly 30 Gemini calls. Patients without findings or history were left out: P2 adds nothing there, so they would cost calls for little information. The cost is a smaller sample, and it excludes "quiet" weeks. The runner now saves every finished run and resumes after a quota stop. To continue on a later day:
 
 ```bash
 python -m agent_eval compare --part B && python -m agent_eval compare --part repeats
@@ -43,6 +43,7 @@ python -m agent_eval compare --render
 
 ### Gemini, P1 only, partial (§2)
 
+- *(Figures for all 9 P1 runs finished before the scope was reduced; the tables in §2 show only the 5 in-scope patients.)*
 - **Every narrative was a real Gemini narrative:** 9 of 9 runs, no template fallback.
 - **2 of 9 first drafts** (SYN-0005, SYN-0006) had one guardrail issue each, 3.9 per 100 sentences. Both were fixed on the second attempt, and **0 issues remain in the saved reports**. This is the M2 external-feedback loop working with a real model.
 - **Cost:** about 7,100 prompt and 950 output tokens per run; about 54 s per run, almost all of it waiting for Gemini (free-tier spacing and occasional `429` retries).
@@ -59,7 +60,7 @@ python -m agent_eval compare --render
 ### Threats to validity
 
 - **Synthetic, circular data:** the same team wrote the generator, labels, rules, knowledge notes and retrieval questions. The 100% citation relevance and the high recall are partly by construction. Real data and clinician-chosen sources are needed to know more.
-- **Small sample:** 18 patients × 1 week; 26 answerable retrieval questions; 9 Gemini runs. The confidence intervals are wide (e.g. dev recall 95% CI ≈ 0.70–1.00).
+- **Small sample:** 18 patients × 1 week; 26 answerable retrieval questions; the Gemini comparison covers only 5 patients with findings and history (not the quiet weeks). The confidence intervals are wide (e.g. dev recall 95% CI ≈ 0.70–1.00).
 - **LLM nondeterminism:** the Gemini rows are single runs at temperature 0.2. The repeats that would estimate variance are still to run. Model updates on Google's side can change results over time.
 - **Free-tier artefacts:** latency includes rate-limit waits, and quota stops are not part of the system's behaviour. The runner excludes quota-stopped runs instead of counting them as fallbacks.
 - **One embedding model, one corpus version:** results are for `bge-small-en-v1.5` (quantized ONNX) and the seed corpus at the locked versions in `meta.corpus_versions`. A different model or the future guideline corpus may behave differently.

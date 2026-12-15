@@ -1,8 +1,8 @@
 """P1 vs P2 end-to-end comparison and P2 ablations (eval/reports/prototype2.md).
 
     python -m agent_eval compare --part A         # LLM off: P1, P2, P2 k=3/5/10, P2 without history
-    python -m agent_eval compare --part B         # Gemini pinned: P1, P2 on the 10 dev patients
-    python -m agent_eval compare --part repeats   # Gemini: 3 repeats x SYN-0009 x P1/P2
+    python -m agent_eval compare --part B         # Gemini pinned: P1, P2 on 5 dev patients
+    python -m agent_eval compare --part repeats   # Gemini: 2 more runs x SYN-0009 x P1/P2
     python -m agent_eval compare --render         # write eval/reports/prototype2.md
 
 Resumable: each finished run is saved immediately; a Gemini quota error stops the part, and
@@ -56,8 +56,11 @@ PARTS = {
           Config("P2 no history", "p2", "A", (("use_history", False),))],
     "B": [Config("P1", "p1", "B"), Config("P2", "p2", "B")],
 }
-REPEAT_PATIENTS = ["SYN-0009"]  # reduced scope: free-tier Gemini quota (2026-12-15)
-REPEATS = 3
+# Gemini scope, reduced for the free-tier quota (2026-12-15): the development patients where P2
+# has something to add (findings to explain AND an earlier week to cite), run in both modes.
+B_PATIENTS = ["SYN-0002", "SYN-0004", "SYN-0006", "SYN-0007", "SYN-0009"]
+REPEAT_PATIENTS = ["SYN-0009"]
+REPEATS = 2  # extra runs per mode; with the part-B run that gives 3 observations
 
 
 # ---------------------------------------------------------------- per-run measurements
@@ -207,7 +210,7 @@ def run_part(part: str, echo=print) -> Path:
     if part == "A":
         jobs = [(cfg, None, all_patients) for cfg in PARTS["A"]]
     elif part == "B":
-        jobs = [(cfg, None, {"development": all_patients["development"]}) for cfg in PARTS["B"]]
+        jobs = [(cfg, None, {"development": B_PATIENTS}) for cfg in PARTS["B"]]
     else:
         jobs = [(cfg, r, {"development": REPEAT_PATIENTS}) for r in range(1, REPEATS + 1)
                 for cfg in PARTS["B"]]
@@ -257,7 +260,11 @@ def progress(part: str) -> tuple[int, int]:
     data = json.loads((OUT_DIR / f"{part}.json").read_text()) \
         if (OUT_DIR / f"{part}.json").exists() else {"runs": {}}
     done = sum(len(p) for c in data["runs"].values() for p in c.values())
-    total = {"A": 6 * 18, "B": 2 * 10, "repeats": 2 * REPEATS * len(REPEAT_PATIENTS)}[part]
+    if part == "B":   # count only the runs in scope
+        done = sum(1 for c in data["runs"].values() for p in c.values() for pid in p
+                   if pid in B_PATIENTS)
+    total = {"A": 6 * 18, "B": 2 * len(B_PATIENTS),
+             "repeats": 2 * REPEATS * len(REPEAT_PATIENTS)}[part]
     return done, total
 
 
@@ -373,22 +380,25 @@ def render(out_md: Path = ROOT / "eval" / "reports" / "prototype2.md") -> Path:
         if name == "B":
             m = part["meta"]
             lines += [f"Model `{m['model']}`, temperature {m['temperature']}, no model "
-                      "fallback; development cohort (10 patients), week 2026-W10.", ""]
+                      f"fallback; week 2026-W10; the {len(B_PATIENTS)} development patients with "
+                      f"findings and an earlier week to cite ({', '.join(B_PATIENTS)}), each run "
+                      "in both modes, so P1 and P2 are compared on the same patients.", ""]
         for cohort in ("development", "stress"):
             if not any(cohort in c for c in part["runs"].values()):
                 continue
             lines += [f"**{cohort.capitalize()} cohort**", "", head, sep]
             for label, by_cohort in part["runs"].items():
-                rows = list(by_cohort.get(cohort, {}).values())
+                rows = [r for pid, r in by_cohort.get(cohort, {}).items()
+                        if name != "B" or pid in B_PATIENTS]
                 if rows:
                     lines.append(_row(label, agg(rows), cols))
             lines.append("")
     if B and len(B.get("runs", {})) == 2:
-        p1, p2 = (agg([r for c in B["runs"][k].values() for r in c.values()])
-                  for k in ("P1", "P2"))
+        p1, p2 = (agg([r for c in B["runs"][k].values() for pid, r in c.items()
+                       if pid in B_PATIENTS]) for k in ("P1", "P2"))
         if p1["tokens_in_mean"] and p2["tokens_in_mean"]:
             (fig_dir / "p2_cost_b.svg").write_text(bar_panels(
-                "P1 vs P2 per run with Gemini (development cohort)", ["P1", "P2"],
+                f"P1 vs P2 per run with Gemini ({len(B_PATIENTS)} patients)", ["P1", "P2"],
                 [("Prompt tokens per run (mean)", [p1["tokens_in_mean"], p2["tokens_in_mean"]],
                   "tok"),
                  ("Wall time per run (mean)", [p1["wall_s_mean"], p2["wall_s_mean"]], "s")]))
@@ -404,6 +414,12 @@ def render(out_md: Path = ROOT / "eval" / "reports" / "prototype2.md") -> Path:
              ("Wall time per run (mean)", [round(p1["wall_s_mean"], 2),
                                            round(p2["wall_s_mean"], 2)], "s")]))
     lines += ["## 4. Repeatability with Gemini (3 runs, SYN-0009)", ""]
+    if rep and rep.get("runs") and B:
+        for label in ("P1", "P2"):                     # the part-B run is observation #0
+            r0 = B["runs"].get(label, {}).get("development", {}).get("SYN-0009")
+            if r0:
+                rep["runs"] = {f"{label} #0 (part B)": {"development": {"SYN-0009": r0}},
+                               **rep["runs"]}
     if rep and rep.get("runs"):
         lines += ["Detection is rule-based, so flags are identical in every repeat; what can "
                   "vary is the LLM's text and cost.", "",
