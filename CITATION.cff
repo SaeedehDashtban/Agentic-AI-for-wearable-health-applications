@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "Agentic AI for Wearable Health Applications"
+abstract: >-
+  A plain-Python agentic AI system that analyzes one week of synthetic wearable data from a local
+  mock of the Technohealth platform and writes a clinician-facing weekly report. Deterministic
+  rules flag anomalies; an LLM investigates with read-only tools and writes a narrative that a
+  guardrail checks; in Prototype 2 every background sentence cites a knowledge-base source.
+  Synthetic data only; not a medical device.
+authors:
+  - family-names: Dashtban
+    given-names: Saeedeh
+    affiliation: "Concordia University"
+repository-code: "https://github.com/SaeedehDashtban/Agentic-AI-for-wearable-health-applications"
+license: MIT
+keywords:
+  - agentic AI
+  - wearable health
+  - LLM guardrails
+  - retrieval-augmented generation
+  - synthetic data

@@ -1,38 +1,111 @@
 # Agentic AI for Wearable Health Applications
 
-> **Synthetic data only. Not a medical device.**
-> It does not diagnose or prescribe. Every report is a draft that a named clinician must review.
+[![CI](https://github.com/SaeedehDashtban/Agentic-AI-for-wearable-health-applications/actions/workflows/ci.yml/badge.svg)](https://github.com/SaeedehDashtban/Agentic-AI-for-wearable-health-applications/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
+![Synthetic data only](https://img.shields.io/badge/data-synthetic%20only-orange.svg)
 
-An agentic AI system that analyzes one week of a patient's wearable data and writes a clinician-facing weekly report with flagged anomalies. The data covers heart rate, steps, sleep, EDA, skin temperature and medication intake.
+> [!WARNING]
+> **Not a medical device. Synthetic data only.**
+> This is a research prototype. It does not diagnose, prescribe or give treatment advice, and it has never processed real patient data. Every report it writes is a draft that a named clinician must review. Its thresholds are illustrative and have not been clinically validated.
 
-- **Rules decide, the LLM explains.** Deterministic, tested rules detect the anomalies ([ADR 0008](docs/decisions/0008-rule-based-anomaly-detection.md)). The LLM (Google Gemini) only investigates with one read-only tool and writes the narrative.
-- **Every claim is checked.** A guardrail checks the narrative against the data before a clinician sees it.
-- **Patterns:** built in plain Python on the DeepLearning.AI *Agentic AI* patterns: task decomposition (M1), reflection with external feedback (M2) and bounded tool use (M3).
-- **Data source:** the agent reads data only through allowlisted, read-only tools from a local mock of Concordia's Technohealth pipeline, so the real platform can replace the mock later.
+**An agent that turns one week of wearable data into a weekly report a clinician can check, with every claim traceable to the data or a cited source.**
 
-**Status:** `v0.2-prototype2` (knowledge base + cited background, `--mode p2`; P1 remains the default). [Release notes](docs/releases/v0.2-prototype2.md) · [architecture v2](docs/architecture/architecture-v2.md) · [knowledge base](docs/architecture/knowledge-base.md) · [P1 vs P2 detection check](eval/reports/p2_detection_check.md) · [code review](docs/reviews/2026-12-14-repo-critical-review.md). Previous: [v0.1-prototype1](docs/releases/v0.1-prototype1.md).
+Clinicians who follow patients remotely get a week of heart rate, steps, sleep, EDA, skin temperature and medication logs, and need to know quickly what deserves attention. This project builds an agentic AI system for that job on a local mock of Concordia's **Technohealth** platform:
+- **Deterministic rules decide** what is flagged.
+- **An LLM (Google Gemini)** investigates with read-only tools and writes the narrative.
+- **A guardrail** checks every number, time and term against the evidence before anyone sees it.
+- **In Prototype 2,** a knowledge base adds background in which every sentence cites its source, along with the patient's earlier reviewed weeks.
 
-## Quickstart (sandbox + agent)
+It is written in plain Python on the DeepLearning.AI *Agentic AI* patterns (task decomposition, reflection with external feedback, bounded tool use) and the AWS guidance for governing agentic AI. Every step is traced, every tool is least-privilege, and the whole test suite runs offline.
 
-You need Python ≥ 3.11 in a virtual environment (`python3 -m venv .venv && source .venv/bin/activate`) and Docker running.
+<p align="center"><img src="docs/assets/architecture.svg" alt="Architecture overview: Technohealth mock feeds the agent graph (load, rules, LLM investigation, P2 retrieval, LLM narrative, guardrail loop), which produces a draft report for a named clinician; accepted weeks feed the knowledge base; every run is traced." width="520"></p>
+
+## See it run
+
+| Prototype 2 report: flags, evidence and cited background | Trace viewer: every node, tool call and retrieval |
+|---|---|
+| [![P2 report for synthetic patient SYN-0009](docs/assets/screenshot-p2-report.png)](docs/assets/screenshot-p2-report.png) | [![Trace viewer for the same run](docs/assets/screenshot-trace-viewer.png)](docs/assets/screenshot-trace-viewer.png) |
+
+Both are from `bash scripts/demo.sh` (synthetic patient SYN-0009, week 2026-W10, LLM off).
+
+## Quickstart
+
+You need Python ≥ 3.11. Docker is optional.
 
 ```bash
-pip install -r requirements.txt && pip install -e .                   # 1. install
-docker compose up -d --build                                          # 2. synthetic cohort + read-only mock API on :8000
-python -m agent.run --patient P009 --week 2026-W10 --out reports/     # 3. run the agent on one patient-week
-python -m agent.review --run-dir reports/<run_id> --decision accepted --reviewer "Dr Name"   # 4. clinician sign-off
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt && pip install -e .
+bash scripts/demo.sh --setup     # generate the synthetic cohort, build the index, run P1 and P2, open the report and trace
 ```
 
-**What step 3 does**
-- It prints a JSON summary and the path of `reports/<run_id>/`. That folder contains:
+The demo needs no API key and no network after the first run (which downloads the ~64 MB local embedding model). It runs in four steps; press Enter between them:
+1. **P1 run:** shows the flags.
+2. **P2 run:** shows the same week's cited background.
+3. **Trace:** the retrieval audit, then the trace viewer.
+4. **Comparison:** a P1-vs-P2 table, with a check that the flags are identical.
+
+Options: `--patient`, `--week`, `--llm off|mock`, `--review` (sign the report), `--no-pause`, `--no-open`.
+
+<details>
+<summary><b>Run the agent yourself</b> (mock API in Docker, real Gemini, clinician sign-off)</summary>
+
+```bash
+docker compose up -d --build                                         # synthetic cohort + read-only mock API on :8000
+python -m agent.run --patient P009 --week 2026-W10 --out reports/    # P1 (default); add --mode p2 for cited background
+python -m agent.review --run-dir reports/<run_id> --decision accepted --reviewer "Dr Name"   # named clinician sign-off
+```
+
+- `agent.run` prints a JSON summary and writes `reports/<run_id>/`:
   - `report.md` and `report.json`, both *draft, pending clinician review*;
   - `run_summary.json`;
-  - `trace/`, which holds the audit log, every LLM prompt and reply, and a state checkpoint.
-- **LLM choice:** the default LLM is an offline simulator. Use `--llm gemini` for the real model (put `GEMINI_API_KEY` in `.env`, see `.env.example`), or `--llm off` for no LLM at all.
-- **Step 4** stores an accepted week in the patient's history (SQLite in `data/memory/`) and indexes it. The first time, this downloads the local embedding model (~64 MB). Without network it only warns; the review itself is never blocked.
+  - `trace/`: audit log, spans, every LLM prompt and reply, and the `trace.html` viewer.
+- **LLM:** the default is an offline simulator. `--llm gemini` uses the real model (`GEMINI_API_KEY` in `.env`, see `.env.example`); `--llm off` uses a template narrative.
 - **Without Docker:** add `--local data/synthetic/default` after `python -m sandbox.generator --cohort sandbox/cohorts/default.json`.
+- **`agent.review`** stores an accepted week in the patient's history (`data/memory/`), so P2 can cite it later. It also supports `accepted_with_edits` (edits are re-checked by the guardrail) and `rejected`.
+</details>
 
-## Architecture
+## Results
+
+All numbers are from [eval/reports/](eval/reports/), on synthetic cohorts: 10 development patients and 8 hand-made, near-threshold "stress" patients. Detection is the same in P1 and P2 by design; P2 adds cited evidence.
+
+| | Prototype 1 | Prototype 2 |
+|---|---|---|
+| Anomaly precision / recall / F1, development | 1.00 / 1.00 / 1.00 | 1.00 / 1.00 / 1.00 |
+| Anomaly precision / recall / F1, stress | 1.00 / 0.55 / 0.71 | 1.00 / 0.55 / 0.71 |
+| Decoy false positives (normal events that look abnormal) | 0 | 0 |
+| Guardrail violations in saved reports | 0 | 0 |
+| Citations that resolve to a real chunk / are relevant | n/a | 100% / 100% |
+| Knowledge-base retrieval, 26 answerable questions | n/a | recall@5 1.00, MRR 0.93 |
+| Other patients' history ever retrieved | n/a | never (isolation check passes) |
+| Tool calls per run, development (LLM off) | 8.4 | 10.7 |
+| Real model (Gemini), 5 paired patients | first drafts with an issue were fixed by the guardrail loop; 0 issues in final reports | ⏳ running ([report](eval/reports/prototype2.md)) |
+
+**Read with care:**
+- The same team wrote the generator, its labels and the rules, so development scores are optimistic.
+- All 5 stress-cohort misses are near-threshold events (4 by design, 1 detector limit).
+- The P2 background cites our own rule notes and platform definitions. Clinical guideline sources are still to be chosen with the supervisor.
+
+Details:
+- [prototype1.md](eval/reports/prototype1.md): baseline, error analysis;
+- [prototype2.md](eval/reports/prototype2.md): retrieval metrics, P1 vs P2, ablations over `k` and history;
+- [p2_detection_check.md](eval/reports/p2_detection_check.md).
+
+## How it works
+
+| Layer | Where | What it guarantees |
+|---|---|---|
+| Tools | `src/agent/tools/` | Read-only, allowlisted per node, typed inputs and outputs, call budgets, an audit log that never stores returned data. The LLM's only tool reads the week already in memory and cannot reach another patient or week |
+| Nodes | `src/agent/nodes/` | Pure `(state, ctx) -> updates`. The runner rejects writes a node has not declared. A crashing node ends the run cleanly, with a trace. Thresholds live in [`agent.toml`](src/agent/agent.toml) |
+| Prompts | `src/agent/prompts/templates/` | Versioned `*.vN.prompt` files, locked by SHA-256 (`LOCK.json`) |
+| Guardrail | `src/agent/report/checks.py` | Schema, disclaimer and citations (structural, so a failure fails the run); numbers, times, dates, weekdays, forbidden diagnosis or treatment terms, question form and omissions (narrative, so the writer retries) |
+| Human review | `src/agent/review.py` | Signs only the report the guardrail passed. Reviewer edits are re-checked and logged |
+| Evaluation | `src/agent_eval/` | Precision, recall and F1 against generator labels, factuality, latency, tokens, and error analysis by node; `--mode p1\|p2` |
+| Knowledge base | `src/knowledge/` | Allowlisted, version-locked corpus (Chroma, local embeddings). Patient history is per patient and only reachable through `HistoryRetriever`, which always filters on the run's patient. In P2 every background sentence cites its source, and the guardrail rejects uncited claims |
+| Tracing | `src/agent/tracing.py`, `trace_view.py` | One OpenTelemetry trace per run (nodes, tools, retrievals with chunk ids and scores, LLM tokens and latency) plus a `retrieval` audit event per lookup (who, what, which collection). `trace/trace.html` shows it |
+
+<details>
+<summary><b>Full agent graph</b> (every node and route)</summary>
 
 ```mermaid
 flowchart LR
@@ -71,113 +144,41 @@ flowchart LR
     REV -.->|accepted weeks| PH
     AG -.-> TR["trace/: audit.jsonl · spans.jsonl<br/>trace.html viewer"]
 ```
+</details>
 
-| Layer | Where | What it guarantees |
-|---|---|---|
-| Tools | `src/agent/tools/` | Read-only, allowlisted per node, typed inputs and outputs, call budgets, an audit log that never stores returned data. The LLM's only tool reads the week already in memory and cannot reach another patient or week |
-| Nodes | `src/agent/nodes/` | Pure `(state, ctx) -> updates`. The runner rejects writes a node has not declared. A crashing node ends the run cleanly, with a trace. Thresholds live in [`agent.toml`](src/agent/agent.toml) |
-| Prompts | `src/agent/prompts/templates/` | Versioned `*.vN.prompt` files, locked by SHA-256 (`LOCK.json`) |
-| Guardrail | `src/agent/report/checks.py` | Schema, disclaimer and citations (structural, so a failure fails the run); numbers, times, dates, weekdays, forbidden diagnosis or treatment terms, question form and omissions (narrative, so the writer retries) |
-| Human review | `src/agent/review.py` | Signs only the report the guardrail passed. Reviewer edits are re-checked and logged |
-| Evaluation | `src/agent_eval/` | Precision, recall and F1 against generator labels, factuality, latency, tokens, and error analysis by node; `--mode p1\|p2` |
-| Knowledge base | `src/knowledge/` | Allowlisted, version-locked corpus (Chroma, local embeddings). Patient history is per patient and only reachable through `HistoryRetriever`, which always filters on the run's patient. In P2 every background sentence cites its source, and the guardrail rejects uncited claims |
-| Tracing | `src/agent/tracing.py`, `trace_view.py` | One OpenTelemetry trace per run (nodes, tools, retrievals with chunk ids and scores, LLM tokens and latency) plus a `retrieval` audit event per lookup (who, what, which collection). `trace/trace.html` shows it |
+Design rationale:
+- [agent-graph-v1.md](docs/architecture/agent-graph-v1.md);
+- [architecture-v2.md](docs/architecture/architecture-v2.md), mapped to the AWS reference ([gap analysis](docs/architecture/aws-gap-analysis.md));
+- [knowledge-base.md](docs/architecture/knowledge-base.md);
+- 17 short ADRs in [docs/decisions/](docs/decisions/).
 
-Design rationale: [agent-graph-v1.md](docs/architecture/agent-graph-v1.md), [architecture-v2.md](docs/architecture/architecture-v2.md), [knowledge-base.md](docs/architecture/knowledge-base.md) and the [ADRs](docs/decisions/).
-
-**Show a run** (e.g. in a presentation): every `python -m agent.run` writes `reports/<run_id>/trace/trace.html`, a self-contained page with the run's timeline, retrievals and LLM calls. For an older run: `python -m agent.trace_view reports/<run_id>`.
-
-## Example output
-
-Excerpt from the report for synthetic patient SYN-0009 (`--llm off`, deterministic narrative):
-
-> > **DRAFT: pending clinician review.** Synthetic data. Draft for clinician review; not a diagnosis or treatment recommendation.
->
-> **Weekly report: SYN-0009 (F, 50-59) · Mon 2 Mar – Sun 8 Mar 2026 (UTC)**
-> **Attention: 🔴 URGENT REVIEW**
->
-> Heart rate averaged 139.8 bpm (max 143 bpm) for 40 minutes while at rest on Mon 2 Mar 10:00–10:40 UTC. 2 consecutive scheduled doses have no intake record (Sat 7 Mar 08:00 to Sat 7 Mar 20:00 UTC). No heart rate and steps data Fri 6 Mar 00:00–10:00 UTC. Week overview: mean resting heart rate 65 bpm, mean 7029 steps/day and mean sleep 7.2 h.
-> …
-> | # | Type | Severity | When (UTC) | Evidence | Confidence |
-> |---|---|---|---|---|---|
-> | A1 | High heart rate at rest | 🔴 urgent-review | Mon 2 Mar 10:00–10:40 UTC | 40 one-minute heart-rate samples, mean 139.8 bpm, max 143 bpm. Mean 0.0 steps per minute in the same minutes. Personal resting heart rate this week: 65 bpm. Rule `R-HR-REST-01`. | high |
-> | A2 | Missed medication | 🟠 review | Sat 7 Mar 08:00–20:00 UTC | 2 doses scheduled 2026-03-07 08:00, 2026-03-07 20:00 UTC have no taken time; adherence this week 85.7% (12 of 14 doses). Rule `R-MED-01`. *Caveat: Absence of an intake record may mean a logging gap rather than a missed dose.* | high |
-> …
-> **Questions for the clinician**
-> 1. Is anything known about the patient's activity or symptoms on Mon 2 Mar around 10:00–10:40 UTC? *(A1)*
-> 2. Were the doses on Sat 7 Mar missed, or taken without being logged? *(A2)*
-> 3. Was the Fitbit removed on purpose on Fri 6 Mar? *(DQ1)*
-
-Every number, time and weekday in the narrative is checked against the structured evidence. Each anomaly cites the tool call and the rule (`R-…`) that produced it.
-
-## Knowledge base (Prototype 2, in progress)
-
-Ingestion is implemented; retrieval in the agent graph comes in week 9. Design: [knowledge-base.md](docs/architecture/knowledge-base.md); decisions: ADRs [0018](docs/decisions/0018-chunking-strategy.md) (chunking), [0019](docs/decisions/0019-embedding-model.md) (local `bge-small-en-v1.5` via `fastembed`) and [0020](docs/decisions/0020-vector-store.md) (Chroma behind an interface).
-
-```bash
-python -m knowledge.ingest --all              # first run downloads the embedding model (~64 MB)
-python -m knowledge.ingest --all --check      # is the index in step with the sources?
-python -m knowledge.history backfill          # 4 prior weeks per patient, LLM off, SIMULATED review
-python -m knowledge.history show --patient SYN-0009
-docker compose up -d vectordb && python -m knowledge.ingest --all --store http   # optional server mode
-```
+### Knowledge base (Prototype 2)
 
 | Collection | Content | Status |
 |---|---|---|
-| `agent_rules` | Project notes: what each detection rule checks, why it can fire without a problem, what the report shows | 10 notes |
+| `agent_rules` | Project notes: what each detection rule checks, why it can fire without a problem | 10 notes |
 | `platform_docs` | Metric, device and data definitions of the mock Technohealth platform | 6 notes |
 | `clinical_guidelines` | Published guidance chosen by the supervisor | empty (open question) |
-| `patient_history__<id>` | Per patient: code-generated records of accepted weeks (summary, anomalies, data quality), from the SQLite memory store | 4 prior weeks × 10 synthetic patients, simulated review |
+| `patient_history__<id>` | Per patient: code-generated records of accepted weeks | 4 prior weeks × 10 synthetic patients, simulated review |
 
-Patient history is only reachable through `HistoryRetriever`, which always filters on the current run's patient and re-checks every result. Only documents listed in a collection's `MANIFEST.toml` are read. Ingestion rejects instruction-like text, patient data in shared collections, and changed files without a version bump. Re-running is idempotent; `LOCK.json` records every hash, plus the embedding model and chunker version.
-
-**Prototype 2 mode** ([ADR 0021](docs/decisions/0021-retrieval-tools-citations-and-modes.md)): `--mode p2` adds cross-domain relations and cited background to the report. Every background sentence cites its source as `[source, section]` (or `[Patient history, week]`), and the guardrail rejects uncited guideline claims. `p1` stays the default, and its reports are fingerprint-tested to be unchanged.
+- **Retrieval:**
+  - local embeddings (`bge-small-en-v1.5`) and Chroma;
+  - only allowlisted, version-locked documents are ingested;
+  - ingestion rejects instruction-like text and patient data in shared collections.
+- **Patient history** is reachable only through `HistoryRetriever`, which always filters on the current run's patient and re-checks every result.
+- **Citations:** in P2 every background sentence cites `[source, section]` or `[Patient history, week]`, and the guardrail rejects uncited claims.
+- **Decisions:** ADRs [0018](docs/decisions/0018-chunking-strategy.md)–[0021](docs/decisions/0021-retrieval-tools-citations-and-modes.md).
 
 ```bash
+python -m knowledge.ingest --all              # build or update the index (--check: is it in step?)
+python -m knowledge.history backfill          # 4 prior weeks per patient, LLM off, SIMULATED review
 python -m agent.run --patient P009 --week 2026-W10 --llm off --mode p2 --local data/synthetic/default
-python -m agent_eval run --mode p2 --out eval/reports/p2_check.md     # same P/R/F1 as P1 by design
-```
-
-## Evaluation results (v0.1 baseline)
-
-Condition A: LLM off, rules plus template narrative. Full report, with per-type tables, error analysis and examples: [eval/reports/prototype1.md](eval/reports/prototype1.md).
-
-| | Development cohort (10 patients) | Stress cohort (8 patients) |
-|---|---|---|
-| Anomaly precision | 1.00 (9/9) | 1.00 (6/6) |
-| Anomaly recall | 1.00 (9/9) | 0.55 (6/11) |
-| Anomaly F1 | 1.00 | 0.71 |
-| Data-quality precision / recall | 1.00 / 1.00 | 1.00 / 1.00 |
-| Decoy false positives | 0 of 7 | 0 of 2 |
-| Guardrail violations / unsupported claims in saved reports | 0 / 0 | 0 / 0 |
-| Latency per run (p50) | ≈ 0.3 s | ≈ 0.3 s |
-| LLM tokens / cost per run | 0 / $0 | 0 / $0 |
-
-**Error analysis.** All 5 stress-cohort misses trace back to detection.
-- **Four are below a configured threshold, by design:**
-  - a 25-min tachycardia;
-  - a 2-night sleep streak;
-  - one missed dose;
-  - +8 bpm resting heart rate.
-- **One is a detector limit (`analyze_cardio`):** an episode around 131 bpm with a 3-minute dip.
-
-**Read with care:**
-- The development cohort is the one the rules were written against, so its scores are optimistic.
-- The stress cohort is small and hand-made.
-- A randomized held-out cohort is still to come.
-
-Reproduce:
-
-```bash
-python -m sandbox.generator --cohort sandbox/cohorts/default.json
-python -m sandbox.generator --cohort sandbox/cohorts/stress.json
-python -m agent_eval run                      # writes eval/reports/prototype1.md and .json
 ```
 
 ## Limitations
 
 - **Synthetic data only.** No real patient has ever been processed. Technohealth's real schema and API were not available, so the sandbox contract ("v0") is our assumption.
-- **The evaluation is optimistic.** The same team wrote the generator, its labels and the rules. Gemini conditions (B, C) and the randomized held-out cohort have not been run yet.
+- **The evaluation is optimistic.** The same team wrote the generator, its labels and the rules. The Gemini comparison is small (5 patients) and the randomized held-out cohort has not been run yet.
 - **Thresholds are illustrative,** not clinical criteria. These include 130 bpm at rest for 30 min with dips of ≤ 2 min, 3 short nights, 2 missed doses and +10 bpm resting heart rate. All are in `agent.toml` and need clinical review.
 - **The guardrail has no context.** A wrong number that happens to equal another fact in the report passes. Numbers written as words aren't checked. The omission check looks for words, not meaning. Forbidden terms are a regex list.
 - **Time:** UTC is treated as the patient's local time (night = 00:00–06:00 UTC). Baselines come from the same week, with no long-term history.
@@ -189,55 +190,76 @@ python -m agent_eval run                      # writes eval/reports/prototype1.m
   - There is no retrieval score cut-off yet (`min_score = 0`).
   - The 4 history weeks per patient were accepted by a **simulated** review.
   - `relate_findings` found no co-occurring findings in either evaluation cohort.
-  - The full P2 evaluation (retrieval metrics, real-model comparison) is still to come.
+  - The real-model (Gemini) part of the P2 evaluation covers 5 patients and is still running on the free tier.
 - `src/agent/` still contains the tutorial-era helpers (`tools/hr_stats.py`, `guardrails/number_check.py`, `evaluation.py`), which only `tutorials/` uses. The agent's guardrail is `report/checks.py`.
 
 ## Roadmap
 
-Tentative. Weeks 1, 6 and 12 are fixed; the other weeks may shift after review with the supervisor.
+All 12 weeks of the project plan. ✅ done · ⏳ in progress.
 
-| Week | Focus | Main output |
-|------|-------|-------------|
-| 1 | State of the art in agentic AI for healthcare; Agent Tutorial I (workflows, reflection) | ✅ Literature review ([state-of-the-art.md](docs/literature/state-of-the-art.md)), ✅ repo skeleton, ✅ tutorials M1–M2 |
-| 2 | Technohealth sandbox; Agent Tutorial II (tool use, MCP); AWS agentic architecture patterns | ✅ Sandbox ([design](docs/architecture/sandbox.md)). M3 tool use was applied directly in the agent (`investigate` node: allowlisted tools, typed schemas, budget of 4; see [design §2.6](docs/architecture/agent-graph-v1.md)) rather than as a standalone tutorial; MCP not used yet. AWS patterns: [tutorials/04_aws_patterns](tutorials/04_aws_patterns/) (added week 7) |
-| 3 | Agent graph design 1 on one week of sandbox data | ✅ [agent-graph-v1.md](docs/architecture/agent-graph-v1.md) + ADRs 0006–0009 |
-| 4 | Agent graph v0: state, nodes, read-only tools | ✅ `src/agent/` end-to-end on one patient-week |
-| 5 | Guardrails, disclaimer + human-review step, first evals | ✅ guardrail + review step, ✅ [baseline evaluation](eval/reports/prototype1.md) |
-| 6 | **Midterm presentation**: Prototype 1 | Slides + demo |
-| 7 | Knowledge base ingestion | ✅ `src/knowledge/ingest/` (+ AWS reference, gap analysis, architecture v2, KB design) |
-| 8 | Vector store (Chroma, local) | ✅ `src/knowledge/store/`, patient history |
-| 9 | Retrieval-grounded reasoning: Prototype 2 | ✅ `--mode p2`, restricted retrieval tools, cited background; [v0.2](docs/releases/v0.2-prototype2.md) |
-| 10 | Evaluation and observability (logging, tracing) | ✅ tracing + run viewer; ⏳ full P2 evaluation (retrieval metrics, Gemini comparison, ablations) |
-| 11 | Hardening: Docker, docs, architecture diagrams | `docker-compose.yml`, `docs/architecture/` |
-| 12 | **Final presentation** | Slides + demo + final report |
+| Week | Focus | Output |
+|------|-------|--------|
+| 1 | State of the art; Agent Tutorial I (workflows, reflection) | ✅ [Literature review](docs/literature/state-of-the-art.md), repo skeleton, [tutorials M1–M2](tutorials/) |
+| 2 | Technohealth sandbox; Agent Tutorial II (tool use); AWS patterns | ✅ [Sandbox](docs/architecture/sandbox.md); M3 tool use applied in the agent's `investigate` node; [AWS pattern tutorials](tutorials/04_aws_patterns/) (added week 7). MCP not used |
+| 3 | Agent graph design | ✅ [agent-graph-v1.md](docs/architecture/agent-graph-v1.md), ADRs 0006–0009 |
+| 4 | Agent graph v0: state, nodes, read-only tools | ✅ `src/agent/` end to end on one patient-week |
+| 5 | Guardrails, human review, first evaluation | ✅ guardrail + review step, [baseline evaluation](eval/reports/prototype1.md) |
+| 6 | **Midterm**: Prototype 1 | ✅ [v0.1-prototype1](docs/releases/v0.1-prototype1.md) |
+| 7 | Knowledge-base ingestion | ✅ `src/knowledge/ingest/`, [AWS reference](docs/architecture/aws-reference.md), [architecture v2](docs/architecture/architecture-v2.md) |
+| 8 | Vector store and patient history | ✅ Chroma store, per-patient history with access control |
+| 9 | Retrieval-grounded reasoning: Prototype 2 | ✅ `--mode p2`, cited background; [v0.2-prototype2](docs/releases/v0.2-prototype2.md) |
+| 10 | Evaluation and observability | ✅ tracing + run viewer, retrieval metrics, P1-vs-P2 ablations; ⏳ Gemini comparison |
+| 11 | Hardening and documentation | ✅ Docker images, a README per folder, [demo script](scripts/demo.sh), licence, contributing guide, [changelog](CHANGELOG.md) |
+| 12 | **Final presentation** | ⏳ [deck outline](docs/presentations/final-deck-outline.md) and [Q&A rehearsal](docs/presentations/qa-rehearsal-p2.md) ready; slides: [docs/presentations/](docs/presentations/) |
 
-## Repository layout
+## Project structure
 
 ```
-docs/        architecture/, decisions/ (ADRs), literature/, plans/, reviews/, releases/
-tutorials/   course-concept reimplementations on the health use case (M1, M2) + AWS patterns (04)
-sandbox/     mock Technohealth API + synthetic data generator (cohorts/*.json)
-src/agent/   graph, state, nodes, tools, prompts, report + guardrail, run/review CLIs, agent.toml
-src/agent_eval/  evaluation harness (python -m agent_eval)
-src/knowledge/   knowledge base: loaders, chunker, embedder, vector store, ingest CLI (prototype 2)
-data/kb_sources/ knowledge-base sources per collection (MANIFEST.toml + LOCK.json)
-eval/        reports/ (committed), runs/ (local traces, not committed)
-tests/       pytest suite (offline; pytest -m integration needs the sandbox API / vectordb)
+src/agent/        agent graph, state, nodes, read-only tools, prompts, report + guardrail, run/review CLIs, agent.toml
+src/knowledge/    knowledge base: loaders, chunker, embedder, vector store, ingest + history CLIs (Prototype 2)
+src/agent_eval/   evaluation harness: detection P/R/F1, retrieval recall@k/MRR, P1-vs-P2 comparison
+sandbox/          mock Technohealth API (FastAPI, read-only) + synthetic cohort generator
+data/kb_sources/  knowledge-base sources per collection (MANIFEST.toml + LOCK.json)
+eval/             retrieval test set, evaluation reports and figures
+scripts/demo.sh   offline end-to-end demo
+tutorials/        course-concept reimplementations (M1, M2) + AWS pattern tutorials
+docs/             architecture/, decisions/ (ADRs), literature/, presentations/, releases/, reviews/, assets/
+tests/            pytest suite, offline (pytest -m integration needs the Docker services)
 ```
 
 ## Development
 
 ```bash
 cp .env.example .env      # only needed for --llm gemini; .env is never committed
-ruff check . && pytest    # 300+ tests, offline
-pytest -m integration     # against the running sandbox API
-python -m agent node analyze_cardio --patient SYN-0001 --local data/synthetic/default   # one node alone
+ruff check . && pytest    # ~520 tests, offline, no API key
+pytest -m integration     # against `docker compose up -d`
 ```
 
-## Principles
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the ground rules (synthetic data only, read-only tools, mockable LLM calls, ADRs for decisions) and [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 
-- **Synthetic data only.** No real or identifiable patient data, ever.
-- **Supports clinicians, does not replace them.** Every output carries a disclaimer and needs human review.
-- **Least-privilege tools.** Read-only, allowlisted, with input and output schemas.
-- **Secrets in `.env` only.** See `.env.example`.
-- **Tested offline.** LLM calls can be mocked, so `pytest` needs no network or API key.
+## How to cite
+
+If you use this work, please cite it with the metadata in [CITATION.cff](CITATION.cff); GitHub's **"Cite this repository"** button gives APA and BibTeX:
+
+```bibtex
+@software{dashtban_agentic_wearable_health,
+  author  = {Dashtban, Saeedeh},
+  title   = {Agentic AI for Wearable Health Applications},
+  year    = {2026},
+  url     = {https://github.com/SaeedehDashtban/Agentic-AI-for-wearable-health-applications},
+  license = {MIT}
+}
+```
+
+## Acknowledgements
+
+- This project was carried out at **Concordia University** under the supervision of **[TODO: Professor name]**, **[TODO: lab name]**, [TODO: department].
+- It builds on the lab's **Technohealth** framework for reproducible research with heterogeneous wearable data. The agent runs against a local mock of Technohealth, not the platform itself.
+- Agent patterns follow the DeepLearning.AI *Agentic AI* course (Andrew Ng). They are reimplemented on this use case; no course lab code is included.
+- The architecture is compared against AWS Prescriptive Guidance, *Govern and architect agentic AI*.
+
+## License and notice
+
+Code is released under the [MIT License](LICENSE).
+
+**Not a medical device.** This software is provided for research and education only. It has not been evaluated or cleared by any regulator, must not be used for clinical decisions, and has only ever processed synthetic data generated by this repository.

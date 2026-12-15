@@ -1,0 +1,30 @@
+flowchart TB
+    TH[("Technohealth mock<br/>synthetic wearable week<br/>HR · steps · sleep · EDA · meds")]
+    subgraph AG["Agent graph · plain Python"]
+        direction TB
+        LOAD["Load + data-quality check<br/>read-only, allowlisted tools"]
+        DET["Analyzers + detection rules<br/>deterministic · thresholds in agent.toml"]
+        INV["Investigate<br/>LLM · ≤ 4 read-only tool calls"]
+        RET["Retrieve context · P2<br/>rule notes · platform docs · own history"]
+        WRITE["Write narrative<br/>LLM · cites [source, section]"]
+        GUARD{"Guardrail<br/>numbers · times · terms · citations"}
+        LOAD --> DET --> INV --> RET --> WRITE --> GUARD
+        GUARD -- "issues fed back (≤ 3 tries)" --> WRITE
+    end
+    KB[("Knowledge base<br/>Chroma · local embeddings<br/>per-patient history")]
+    REPORT["Draft weekly report<br/>flags · evidence · cited background · questions"]
+    HUMAN(["Named clinician reviews<br/>accept · edit · reject"])
+    TRACE["Trace + audit<br/>trace.html viewer"]
+    TH --> LOAD
+    KB --> RET
+    GUARD -- pass --> REPORT --> HUMAN
+    HUMAN -. "accepted weeks" .-> KB
+    AG -.-> TRACE
+    classDef llm fill:#e8f1fc,stroke:#257de0,color:#0b2540
+    classDef rule fill:#f4f4f5,stroke:#6b7280,color:#111827
+    classDef human fill:#fdeee3,stroke:#f47230,color:#3b1a06
+    classDef store fill:#ffffff,stroke:#6b7280,color:#111827
+    class INV,WRITE llm
+    class LOAD,DET,RET,GUARD,REPORT,TRACE rule
+    class HUMAN human
+    class TH,KB store
