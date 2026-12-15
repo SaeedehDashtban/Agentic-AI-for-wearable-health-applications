@@ -23,6 +23,8 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+# Find the code in src/ even without `pip install -e .` (fresh clone, CI).
+export PYTHONPATH="$ROOT/src:$ROOT${PYTHONPATH:+:$PYTHONPATH}"
 PY="${PYTHON:-}"
 if [[ -z "$PY" ]]; then
   if [[ -x "$ROOT/.venv/bin/python" ]]; then PY="$ROOT/.venv/bin/python"; else PY="python3"; fi
@@ -50,6 +52,11 @@ case "$LLM" in off|mock) ;; *) echo "--llm must be off or mock (the demo never n
 bold() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 step() { bold "── $* ──"; }
 fail() { printf '\n\033[31mdemo stopped: %s\033[0m\n' "$*" >&2; exit 1; }
+setup_failed() {  # show why a setup step failed, then stop
+  printf '\n   last lines of %s:\n' "$LOG" >&2
+  tail -n 20 "$LOG" | sed 's/^/   | /' >&2
+  fail "$1"
+}
 pause() { if [[ $PAUSE -eq 1 ]]; then read -r -p "   [Enter] to continue " _ || true; fi; }
 show() {  # open a file, or print its path
   if [[ $OPEN -eq 1 ]] && command -v open >/dev/null 2>&1; then open "$1"
@@ -59,6 +66,8 @@ show() {  # open a file, or print its path
 
 # ---------------------------------------------------------------- 0. preflight
 step "0. Preflight (synthetic data only)"
+mkdir -p "$OUT"
+LOG="$OUT/setup.log"; : >"$LOG"
 history_weeks() {
   "$PY" -c "import json,sys; print(json.load(open('$COHORT/manifest.json')).get('history_weeks', 0))" \
     2>/dev/null || echo "-1"
@@ -66,18 +75,18 @@ history_weeks() {
 if [[ "$(history_weeks)" -lt 1 ]]; then
   if [[ $SETUP -eq 1 ]]; then
     echo "   generating the cohort with history weeks into $COHORT ..."
-    "$PY" -m sandbox.generator --cohort sandbox/cohorts/default.json --out "$COHORT" >/dev/null \
-      || fail "cohort generation failed"
+    "$PY" -m sandbox.generator --cohort sandbox/cohorts/default.json --out "$COHORT" >>"$LOG" 2>&1 \
+      || setup_failed "cohort generation failed"
   else
     fail "no generated cohort with history in $COHORT. Run with --setup, or: python -m sandbox.generator"
   fi
 fi
 echo "   cohort: $COHORT ($(history_weeks) history weeks)"
 
-if ! "$PY" -m knowledge.ingest --all --check >/dev/null 2>&1; then
+if ! "$PY" -m knowledge.ingest --all --check >>"$LOG" 2>&1; then
   if [[ $SETUP -eq 1 ]]; then
     echo "   building the knowledge index ..."
-    "$PY" -m knowledge.ingest --all >/dev/null 2>&1 || fail "knowledge ingest failed"
+    "$PY" -m knowledge.ingest --all >>"$LOG" 2>&1 || setup_failed "knowledge ingest failed"
   else
     fail "knowledge index missing or stale. Run with --setup, or: python -m knowledge.ingest --all"
   fi
@@ -88,15 +97,14 @@ HIST="$("$PY" -m knowledge.history show --patient "$PATIENT" 2>/dev/null | grep 
 if [[ "$HIST" -eq 0 ]]; then
   if [[ $SETUP -eq 1 ]]; then
     echo "   backfilling 4 earlier weeks for $PATIENT (LLM off, SIMULATED review) ..."
-    "$PY" -m knowledge.history backfill --local "$COHORT" --patient "$PATIENT" >/dev/null 2>&1 \
-      || fail "history backfill failed"
+    "$PY" -m knowledge.history backfill --local "$COHORT" --patient "$PATIENT" >>"$LOG" 2>&1 \
+      || setup_failed "history backfill failed"
     HIST="$("$PY" -m knowledge.history show --patient "$PATIENT" 2>/dev/null | grep -c "accepted" || true)"
   else
     fail "no stored history for $PATIENT. Run with --setup, or: python -m knowledge.history backfill"
   fi
 fi
 echo "   patient history: $HIST accepted earlier weeks for $PATIENT (simulated review)"
-mkdir -p "$OUT"
 pause
 
 # ---------------------------------------------------------------- 1-2. the two runs
