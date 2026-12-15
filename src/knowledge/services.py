@@ -11,6 +11,7 @@ If the index is missing or stale, or the embedding model cannot be loaded, ``sta
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 
 from knowledge.config import KnowledgeConfig, load_knowledge_config
@@ -36,10 +37,13 @@ class KnowledgeServices:
     def available(self) -> bool:
         return self.status == "ok"
 
-    def search(self, collection: str, query: str, k: int, rule_id: str | None = None) -> list[Hit]:
-        """Shared-collection search; with ``rule_id``, only chunks tagged with that rule."""
+    def search(self, collection: str, query: str, k: int, rule_id: str | None = None,
+               on: date | None = None) -> list[Hit]:
+        """Shared-collection search; with ``rule_id``, only chunks tagged with that rule.
+        ``on``: the date expiry is judged against: the report week, so a run is reproducible
+        (review R9)."""
         fetch = k if rule_id is None else max(4 * k, 12)
-        hits = search(self.store, self.embedder, collection, query, fetch,
+        hits = search(self.store, self.embedder, collection, query, fetch, on=on,
                       min_score=self.min_score)
         if rule_id is not None:
             hits = [h for h in hits if f"|{rule_id}|" in h.metadata.get("rule_ids", "")]

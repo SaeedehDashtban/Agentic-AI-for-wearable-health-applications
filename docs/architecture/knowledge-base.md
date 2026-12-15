@@ -272,47 +272,47 @@ Targets on our own project-authored corpora are easy by construction (we wrote b
 
 ---
 
-## 9. Updated graph: where retrieval happens
+## 9. Updated graph: where retrieval happens (as implemented, ADR 0021)
+
+The diagram shows the code at v0.2-prototype2. Items from the original design that were **not built** are listed below it.
 
 ```mermaid
 flowchart TD
     START([run_week]) --> SG[scope_gate]
-    SG -- ok --> LD["load_patient_week<br/>+ D-9 get_prior_weeks"]
+    SG -- ok --> LD["load_patient_week<br/>(week scope from RunConfig)"]
     LD --> DQ[assess_data_quality]
     DQ --> AN[domain analyzers]
     AN --> DET["detect_anomalies<br/>(rules only, no KB)"]
-    DET -- "LLM on and findings" --> INV["investigate (M3)"]
-    INV -. "stretch: search_knowledge<br/>(shared collections only)" .-> KBS
-    DET -- otherwise --> RC
-    INV --> RC
+    DET -- "LLM on and findings" --> INV["investigate (M3)<br/>get_signal_window only"]
+    DET -- otherwise --> RF
+    INV --> RF
 
-    subgraph RC["retrieve_context (code)"]
-        direction TB
-        Q["build queries from state<br/>anomalies · DQ issues · metric names"]
-        Q --> R1["explain: hybrid search<br/>agent_rules + clinical_guidelines"]
-        Q --> R2["define: platform_docs<br/>(glossary)"]
-        Q --> R3["recall: patient_history<br/>__run.patient_id only"]
-        R1 & R2 & R3 --> GATE{"policy + isolation +<br/>expiry + min-score"}
+    subgraph P2["mode p2 only: code nodes with restricted tools"]
+        RF["relate_findings<br/>co-occurring findings across domains<br/>(overlap / same day; facts by code)"]
+        RC["retrieve_context<br/>per anomaly: rule note (rule_id filter),<br/>guidelines if non-empty, same-rule history<br/>per DQ issue: rule note"]
+        RF --> RC
     end
 
-    KBS[("Chroma<br/>shared collections")] --> R1
-    KBS --> R2
-    KBH[("Chroma<br/>patient_history__&lt;id&gt;")] --> R3
+    KBS[("Chroma shared collections<br/>agent_rules · platform_docs ·<br/>clinical_guidelines")]
+    KBH[("Chroma<br/>patient_history__&lt;id&gt;")]
+    KBS -- "search_guidelines" --> RF
+    KBS -- "search_guidelines" --> RC
+    KBH -- "get_patient_history<br/>(HistoryRetriever: this patient,<br/>earlier weeks only)" --> RC
 
-    GATE --> AS["assemble_report<br/>reference_notes · history_notes · glossary"]
-    AS --> WN["write_narrative<br/>cites [kb:] / [hist:]"]
-    WN --> GR{"guardrail_check<br/>citations resolve · numbers · same patient"}
+    RC --> AS["assemble_report<br/>schema 2.0: knowledge.references,<br/>history, explanations, relations"]
+    AS --> WN["write_narrative (prompt v2)<br/>cites [kb:...] / [hist:...]"]
+    WN --> GR{"guardrail_check<br/>kb_citations · uncited_claim · kb_numbers"}
     GR -- "issues (≤ 3 tries)" --> WN
     GR -- pass --> HR["human_review (checkpoint)"]
-    HR -.-> FIN["finalize: accepted?"]
-    FIN -- "yes: history records" --> ING["upsert into<br/>patient_history__&lt;id&gt;"]
-    ING --> KBH
-
-    classDef kb stroke-width:3px
-    class RC,KBS,KBH,ING,FIN kb
+    HR -.-> FIN["agent.review finalize"]
+    FIN -- "accepted: memory (SQLite)<br/>+ code-generated records" --> KBH
 ```
 
----
+**In the design (§1, §5, §8) but not built yet:**
+- the **glossary** of metric definitions (`platform_docs` is ingested, but `retrieve_context` doesn't query it yet);
+- **hybrid BM25 + vector** search, and the minimum-score calibration (vector-only, `min_score = 0`);
+- the optional `search_knowledge` tool for the LLM in `investigate` (deliberately not granted, ADR 0021);
+- the **24-question retrieval evaluation** (planned in the P2 evaluation).
 
 ## 10. Open questions
 

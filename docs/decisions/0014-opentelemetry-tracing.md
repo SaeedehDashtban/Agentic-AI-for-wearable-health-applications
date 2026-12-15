@@ -1,6 +1,13 @@
 # ADR 0014: OpenTelemetry spans next to the JSONL audit log
 
-- **Status:** proposed (2026-12-14), awaiting the student's and professor's approval. Part of [architecture-v2.md](../architecture/architecture-v2.md) §4.3.
+- **Status:** accepted and implemented (2026-12-14). Part of [architecture-v2.md](../architecture/architecture-v2.md) §4.3.
+
+> **Implemented (2026-12-14):**
+> - `src/agent/tracing.py` creates one trace per run (run → node → tool / retrieval / LLM spans) and writes it to `trace/spans.jsonl` with a file exporter. A local provider is used, never the global one.
+> - Attribute keys come from an allowlist. Retrievals carry chunk ids and scores; LLM spans carry model, tokens and latency.
+> - The registry writes one `retrieval` audit event per knowledge lookup (who, what, which collection, results).
+> - `src/agent/trace_view.py` renders `trace.html` and `trace.md`, which `agent.run` writes automatically.
+> - Not done: the OTLP/Jaeger exporter (optional `observability` profile).
 
 ## Context
 Each run writes `trace/audit.jsonl` and `llm_calls.jsonl`. These are complete and reconstructable (R6), but they are flat files: there is no timeline view and no standard format. The CLAUDE.md tech defaults name tracing (LangSmith/OpenTelemetry), and the AWS guidance asks for "end-to-end request tracing across agents, LLMs, tools, and knowledge bases" (p. 37).

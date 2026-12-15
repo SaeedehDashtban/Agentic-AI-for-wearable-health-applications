@@ -1,0 +1,312 @@
+{
+  "meta": {
+    "date": "2026-12-14",
+    "condition": "A (LLM off)",
+    "week": "2026-W10",
+    "cohorts": [
+      "data/synthetic/default (10)",
+      "data/synthetic/stress (8)"
+    ],
+    "knowledge_base": "local index, bge-small-en-v1.5 (fastembed), seed corpus; history backfilled with SIMULATED review"
+  },
+  "detection": {
+    "p1": {
+      "development": {
+        "tp": 9,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "decoy_false_positives": 0,
+        "root_cause_failures": 0
+      },
+      "stress": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 5,
+        "precision": 1.0,
+        "recall": 0.5454545454545454,
+        "f1": 0.7058823529411764,
+        "decoy_false_positives": 0,
+        "root_cause_failures": 5
+      }
+    },
+    "p2": {
+      "development": {
+        "tp": 9,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "decoy_false_positives": 0,
+        "root_cause_failures": 0
+      },
+      "stress": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 5,
+        "precision": 1.0,
+        "recall": 0.5454545454545454,
+        "f1": 0.7058823529411764,
+        "decoy_false_positives": 0,
+        "root_cause_failures": 5
+      }
+    }
+  },
+  "runtime": {
+    "p1": {
+      "development": {
+        "tool_calls_per_run": 8.4,
+        "node_ms_total_mean": 1330.9,
+        "retrieve_context_ms_mean": null,
+        "relate_findings_ms_mean": null
+      },
+      "stress": {
+        "tool_calls_per_run": 8.125,
+        "node_ms_total_mean": 250.2,
+        "retrieve_context_ms_mean": null,
+        "relate_findings_ms_mean": null
+      }
+    },
+    "p2": {
+      "development": {
+        "tool_calls_per_run": 10.7,
+        "node_ms_total_mean": 1304.7,
+        "retrieve_context_ms_mean": 24.604,
+        "relate_findings_ms_mean": 0.065
+      },
+      "stress": {
+        "tool_calls_per_run": 10,
+        "node_ms_total_mean": 338.5,
+        "retrieve_context_ms_mean": 15.264999999999999,
+        "relate_findings_ms_mean": 0.06625
+      }
+    }
+  },
+  "guardrail": {
+    "p1": {
+      "development": {
+        "violations_in_saved_reports": 0,
+        "unsupported_claims_in_saved_reports": 0,
+        "draft_violations": {},
+        "draft_unsupported_claims": 0,
+        "narrative_units_checked": 36,
+        "fallback_runs": 10,
+        "mean_retries": 0
+      },
+      "stress": {
+        "violations_in_saved_reports": 0,
+        "unsupported_claims_in_saved_reports": 0,
+        "draft_violations": {},
+        "draft_unsupported_claims": 0,
+        "narrative_units_checked": 23,
+        "fallback_runs": 8,
+        "mean_retries": 0
+      }
+    },
+    "p2": {
+      "development": {
+        "violations_in_saved_reports": 0,
+        "unsupported_claims_in_saved_reports": 0,
+        "draft_violations": {},
+        "draft_unsupported_claims": 0,
+        "narrative_units_checked": 36,
+        "fallback_runs": 10,
+        "mean_retries": 0
+      },
+      "stress": {
+        "violations_in_saved_reports": 0,
+        "unsupported_claims_in_saved_reports": 0,
+        "draft_violations": {},
+        "draft_unsupported_claims": 0,
+        "narrative_units_checked": 23,
+        "fallback_runs": 8,
+        "mean_retries": 0
+      }
+    }
+  },
+  "p2_knowledge_per_report": [
+    {
+      "cohort": "default",
+      "patient": "SYN-0001",
+      "anomalies": 0,
+      "references": 0,
+      "history": 0,
+      "explanations": 0,
+      "relations": 0,
+      "citations": 0
+    },
+    {
+      "cohort": "default",
+      "patient": "SYN-0002",
+      "anomalies": 1,
+      "references": 2,
+      "history": 1,
+      "explanations": 1,
+      "relations": 0,
+      "citations": 3
+    },
+    {
+      "cohort": "default",
+      "patient": "SYN-0003",
+      "anomalies": 1,
+      "references": 2,
+      "history": 0,
+      "explanations": 1,
+      "relations": 0,
+      "citations": 2
+    },
+    {
+      "cohort": "default",
+      "patient": "SYN-0004",
+      "anomalies": 1,
+      "references": 2,
+      "history": 1,
+      "explanations": 1,
+      "relations": 0,
+      "citations": 3
+    },
+    {
+      "cohort": "default",
+      "patient": "SYN-0005",
+      "anomalies": 0,
+      "references": 1,
+      "history": 0,
+      "explanations": 2,
+      "relations": 0,
+      "citations": 2
+    },
+    {
+      "cohort": "default",
+      "patient": "SYN-0006",
+      "anomalies": 2,
+      "references": 4,
+      "history": 1,
+      "explanations": 2,
+      "relations": 0,
+      "citations": 5
+    },
+    {
+      "cohort": "default",
+      "patient": "SYN-0007",
+      "anomalies": 2,
+      "references": 4,
+      "history": 1,
+      "explanations": 2,
+      "relations": 0,
+      "citations": 5
+    },
+    {
+      "cohort": "default",
+      "patient": "SYN-0008",
+      "anomalies": 0,
+      "references": 1,
+      "history": 0,
+      "explanations": 2,
+      "relations": 0,
+      "citations": 2
+    },
+    {
+      "cohort": "default",
+      "patient": "SYN-0009",
+      "anomalies": 2,
+      "references": 5,
+      "history": 1,
+      "explanations": 3,
+      "relations": 0,
+      "citations": 6
+    },
+    {
+      "cohort": "default",
+      "patient": "SYN-0010",
+      "anomalies": 0,
+      "references": 0,
+      "history": 0,
+      "explanations": 0,
+      "relations": 0,
+      "citations": 0
+    },
+    {
+      "cohort": "stress",
+      "patient": "SYN-0101",
+      "anomalies": 0,
+      "references": 0,
+      "history": 0,
+      "explanations": 0,
+      "relations": 0,
+      "citations": 0
+    },
+    {
+      "cohort": "stress",
+      "patient": "SYN-0102",
+      "anomalies": 2,
+      "references": 4,
+      "history": 0,
+      "explanations": 2,
+      "relations": 0,
+      "citations": 4
+    },
+    {
+      "cohort": "stress",
+      "patient": "SYN-0103",
+      "anomalies": 0,
+      "references": 0,
+      "history": 0,
+      "explanations": 0,
+      "relations": 0,
+      "citations": 0
+    },
+    {
+      "cohort": "stress",
+      "patient": "SYN-0104",
+      "anomalies": 1,
+      "references": 2,
+      "history": 0,
+      "explanations": 1,
+      "relations": 0,
+      "citations": 2
+    },
+    {
+      "cohort": "stress",
+      "patient": "SYN-0105",
+      "anomalies": 0,
+      "references": 1,
+      "history": 0,
+      "explanations": 1,
+      "relations": 0,
+      "citations": 1
+    },
+    {
+      "cohort": "stress",
+      "patient": "SYN-0106",
+      "anomalies": 2,
+      "references": 5,
+      "history": 0,
+      "explanations": 3,
+      "relations": 0,
+      "citations": 5
+    },
+    {
+      "cohort": "stress",
+      "patient": "SYN-0107",
+      "anomalies": 1,
+      "references": 2,
+      "history": 0,
+      "explanations": 1,
+      "relations": 0,
+      "citations": 2
+    },
+    {
+      "cohort": "stress",
+      "patient": "SYN-0108",
+      "anomalies": 0,
+      "references": 1,
+      "history": 0,
+      "explanations": 1,
+      "relations": 0,
+      "citations": 1
+    }
+  ]
+}

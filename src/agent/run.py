@@ -71,6 +71,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--mode", choices=["p1", "p2"],
                    help="p1 = Prototype 1 graph; p2 = + relations and cited background from the "
                         "knowledge base (ADR 0021). Default: [agent] mode (env AGENT_MODE)")
+    p.add_argument("--requested-by", metavar="NAME",
+                   help="who asked for this run; recorded in the audit (asserted, not "
+                        "authenticated; ADR 0016)")
+    p.add_argument("--no-trace-view", action="store_true",
+                   help="do not write trace/trace.html and trace/trace.md")
     p.add_argument("--verbose", action="store_true")
     args = p.parse_args(argv)
 
@@ -108,21 +113,28 @@ def main(argv: list[str] | None = None) -> int:
         HttpTechnohealthClient.from_env()
     mode = args.mode or config.MODE
     registry = build_restricted_registry(client, audit=audit)
+    registry.requested_by_user = args.requested_by
     if mode == "p2":
         from knowledge.services import build_knowledge_services
 
-        registry.knowledge = build_knowledge_services(audit_log=run_dir / "trace" / "audit.jsonl")
+        # retrieval events are audited by the registry, in the run's audit log (review R3)
+        registry.knowledge = build_knowledge_services()
         if not registry.knowledge.available:
             warn(f"knowledge base unavailable, continuing without references: "
                  f"{registry.knowledge.reason}")
+    from agent.tracing import RunTracer
+
+    tracer = RunTracer(run_dir / "trace" / "spans.jsonl")  # ADR 0014: one trace per run
     ctx = RunContext(registry=registry, audit=audit, rules=load_rules(), llm=llm,
-                     run_dir=run_dir, investigate=not args.no_investigate, mode=mode)
+                     run_dir=run_dir, investigate=not args.no_investigate, mode=mode,
+                     tracer=tracer)
     state = AgentState(config=RunConfig(
         run_id=run_id, patient_id=patient, window_start=start,
         window_end=start + timedelta(days=7), llm_enabled=llm is not None,
         max_tool_calls=config.MAX_TOOL_CALLS,
         max_narrative_attempts=config.MAX_NARRATIVE_ATTEMPTS))
     audit.write("run_started", patient_id=patient, week=args.week, llm=llm_label, mode=mode,
+                requested_by=args.requested_by,
                 config=config.load_config()["_path"], model=config.GEMINI_MODEL,
                 temperature=config.LLM_TEMPERATURE)
     print(f"Running {patient} {start:%G-W%V} ({start:%Y-%m-%d}..) llm={llm_label} "
@@ -130,6 +142,7 @@ def main(argv: list[str] | None = None) -> int:
           file=sys.stderr)
 
     state = run_week(state, ctx)
+    tracer.shutdown()
     if ctx.llm_down:
         warn("the LLM failed during the run; the deterministic template narrative was used "
              "where needed (see trace/audit.jsonl)")
@@ -150,6 +163,15 @@ def main(argv: list[str] | None = None) -> int:
     }
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "run_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    if not args.no_trace_view:
+        from agent.trace_view import write_views
+
+        try:
+            views = write_views(run_dir)
+            summary["files"]["trace_view"] = str(views["html"])
+            (run_dir / "run_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+        except Exception as exc:  # noqa: BLE001 - the viewer must never fail a run
+            warn(f"trace viewer not written ({type(exc).__name__}: {exc})")
     print(json.dumps(summary, indent=2))
     if state.status.value == "failed":
         print("\nRun FAILED: " + "; ".join(state.errors), file=sys.stderr)

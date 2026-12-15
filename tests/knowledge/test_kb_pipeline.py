@@ -215,3 +215,13 @@ def test_lock_file_written(cfg, store, embedder, chunker):
 def test_empty_collection_is_fine(cfg, store, embedder, chunker):
     r = ingest(cfg, store, embedder, chunker, "clinical_guidelines")
     assert r.added == [] and r.rejected == [] and store.count("clinical_guidelines") == 0
+
+
+def test_r13_symlink_outside_the_collection_is_rejected(cfg, store, embedder, chunker, tmp_path):
+    secret = tmp_path / "outside.md"
+    secret.write_text("# Outside\n\n## S\nNot part of the corpus.\n")
+    folder = write_collection(cfg, "testdocs", {}, [doc_entry("leak", "leak.md")])
+    (folder / "leak.md").symlink_to(secret)
+    r = ingest(cfg, store, embedder, chunker, "testdocs")
+    assert r.rejected and "outside the collection" in r.rejected[0][1]
+    assert store.count("testdocs") == 0

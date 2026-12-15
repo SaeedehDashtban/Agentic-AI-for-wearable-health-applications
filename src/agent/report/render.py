@@ -90,7 +90,7 @@ def knowledge_lines(r: dict) -> list[str]:
     k = r["knowledge"]
     lines = ["", "## Background and context (cited)"]
     if k["status"] != "ok":
-        return lines + [f"*References unavailable: {k['reason']}*"]
+        return lines + [f"*References unavailable. {k['reason']}*"]
     if not (k["explanations"] or k["relations"]):
         return lines + ["No references were retrieved for this week's findings."]
     for e in k["explanations"]:

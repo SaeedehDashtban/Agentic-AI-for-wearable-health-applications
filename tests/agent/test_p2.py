@@ -331,7 +331,10 @@ def test_p2_without_knowledge_base_still_reports(local_client, tmp_path):
     k = st.report["knowledge"]
     assert k["status"] == "unavailable" and k["explanations"] == []
     md = (tmp_path / "run" / "report.md").read_text()
-    assert "References unavailable: index stale: run ingest" in md
+    assert "References unavailable. The reference library was not available" in md
+    assert "index stale" not in md and "run ingest" not in md      # R8: no internals for readers
+    audit = (tmp_path / "run" / "trace" / "audit.jsonl").read_text()
+    assert "index stale: run ingest" in audit                       # ... but kept for operators
 
 
 def test_run_cli_mode_p2_degrades_without_index(tmp_path, cohort_dir, capsys, monkeypatch):
@@ -350,3 +353,29 @@ def test_run_cli_mode_p2_degrades_without_index(tmp_path, cohort_dir, capsys, mo
     assert "knowledge base unavailable" in out.err
     report = json.loads(next(Path(tmp_path / "out").glob("*/report.json")).read_text())
     assert report["knowledge"]["status"] == "unavailable"
+
+
+# ---------------------------------------------------------------- review fixes (2026-12-14)
+
+def test_r7_explanation_numbers_must_come_from_the_cited_source(p2_state):
+    """45 is a number of THIS week's report (facts), but not in the rule note: an explanation
+    must not attribute it to the cited guideline."""
+    week_number = next(n for n in ("40", "45", "139.8", "143") if n in json.dumps(p2_state.report))
+    issues = _issues(p2_state, lambda r: r["knowledge"]["explanations"][0].update(
+        text=f"The rule needs {week_number} minutes. [kb:agent_rules/r-hr-rest-01@1#1]"))
+    assert any(c == "kb_numbers" and week_number in m for c, m in issues), issues
+
+
+def test_r9_expiry_is_judged_on_the_report_week(local_client, kb, monkeypatch):
+    seen = []
+    original = type(kb).search
+
+    def spy(self, *a, **kw):
+        seen.append(kw.get("on"))
+        return original(self, *a, **kw)
+
+    monkeypatch.setattr(type(kb), "search", spy)
+    reg = build_restricted_registry(local_client)
+    reg.knowledge, reg.week = kb, _week("SYN-0009")
+    reg.call("retrieve_context", "search_guidelines", {"query": "heart rate"})
+    assert seen and set(seen) == {E.date()}                           # not date.today()

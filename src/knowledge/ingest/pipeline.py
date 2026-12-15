@@ -102,6 +102,8 @@ def ingest_collection(cfg: KnowledgeConfig, collection: str, store: VectorStore,
         try:
             if not path.is_file():
                 raise FileNotFoundError(f"file {doc.file} not found")
+            if not path.resolve().is_relative_to(folder.resolve()):   # e.g. a symlink (R13)
+                raise FileNotFoundError(f"file {doc.file} resolves outside the collection")
             loaded = load(path, doc.doc_id)
         except (FileNotFoundError, UnsupportedFormat, UnicodeDecodeError) as exc:
             _reject(cfg, report, store, collection, doc.doc_id, str(exc), indexed)

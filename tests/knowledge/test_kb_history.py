@@ -310,3 +310,19 @@ def finished_run_factory(local_client, tmp_path):
         return run_dir
 
     return _make
+
+
+def test_r6_reject_flag_replaces_the_default(monkeypatch, tmp_path):
+    """--reject X means exactly X; --no-default-reject means none (review R6)."""
+    import knowledge.history as h
+
+    captured = []
+    monkeypatch.setattr(h, "backfill", lambda *a, **k: captured.append(a[4]) or [])
+    common = ["--embedder", "hash", "--store", "ephemeral", "--runs-dir", str(tmp_path)]
+    monkeypatch.setattr(h, "make_history_sink",
+                        lambda *a, **k: type("S", (), {"memory": None})())
+    for argv, expected in (([], {("SYN-0009", "2026-W07")}),
+                           (["--reject", "SYN-0001:2026-W06"], {("SYN-0001", "2026-W06")}),
+                           (["--no-default-reject"], set())):
+        h.main(["backfill", *common, *argv])
+        assert captured[-1] == expected, argv

@@ -88,7 +88,8 @@ def search_guidelines(ctx: ToolContext, inp: GuidelineQuery) -> GuidelinePassage
     hits = []
     for collection in dict.fromkeys(inp.collections):
         rule = inp.rule_id if collection == "agent_rules" else None
-        hits += kb.search(collection, inp.query, inp.k, rule_id=rule)
+        hits += kb.search(collection, inp.query, inp.k, rule_id=rule,
+                          on=ctx.week.end_utc.date())
     hits.sort(key=lambda h: (-h.score, h.id))
     return GuidelinePassages(tool_call_id=ctx.call_id, items=[
         Passage(ref_id=h.id, collection=h.metadata["collection"], title=h.metadata["title"],
@@ -102,7 +103,7 @@ def get_patient_history(ctx: ToolContext, inp: HistoryQuery) -> HistoryRecords:
 
     kb = _services(ctx)
     week = ctx.week
-    scope = HistoryScope(patient_id=week.patient_id, run_id=ctx.call_id,
+    scope = HistoryScope(patient_id=week.patient_id, run_id=ctx.run_id or ctx.call_id,
                          before_week=f"{week.start_utc:%G-W%V}")    # only EARLIER weeks
     hits = kb.history.search(scope, inp.query, k=max(inp.k * 4, 12) if inp.rule_id else inp.k,
                              record_types=inp.record_types)

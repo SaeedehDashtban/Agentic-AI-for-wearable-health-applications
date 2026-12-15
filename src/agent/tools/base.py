@@ -53,6 +53,7 @@ class ToolContext:
     call_id: str
     week: WeekCache | None = None
     knowledge: object | None = None  # knowledge.services.KnowledgeServices (P2 knowledge tools)
+    run_id: str | None = None  # the run this call belongs to (audit attribution)
 
 
 class ToolCallRecord(BaseModel):

@@ -39,6 +39,7 @@ services:
     # Chroma server for the knowledge base (ADR 0020). The tag must match the `chromadb` client
     # version in requirements.txt. Default mode is still the embedded store (no service needed);
     # use this with `--store http` / KNOWLEDGE_STORE=http.
+    # No authentication (review R12): bound to 127.0.0.1 only; synthetic, publishable corpus.
     image: chromadb/chroma:1.5.9
     volumes:
       - kb-index:/data                  # the image's persist_path (/config.yaml)

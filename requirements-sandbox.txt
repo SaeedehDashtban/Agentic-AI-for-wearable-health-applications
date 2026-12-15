@@ -1,0 +1,5 @@
+# Sandbox image only (Dockerfile): synthetic data generator + mock Technohealth API.
+# The agent, evaluation and knowledge base need the full requirements.txt (review R5: the image
+# was 706 MB with them, 250 MB without).
+fastapi>=0.110      # mock Technohealth API (sandbox/api)
+uvicorn>=0.29       # runs the mock API

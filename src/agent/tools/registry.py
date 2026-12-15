@@ -106,6 +106,10 @@ class ToolRegistry:
         self.budgets = dict(config.TOOL_CALL_BUDGETS if budgets is None else budgets)
         self.week: WeekCache | None = None
         self.knowledge = None  # KnowledgeServices, set by the runner in P2
+        self.requested_by_user: str | None = None  # --requested-by (asserted, ADR 0016)
+        from agent.tracing import NullTracer
+
+        self.tracer = NullTracer()  # replaced by run_week with the run's tracer
         self.records: list[ToolCallRecord] = []
         self._tools: dict[str, Tool] = {}
         self._calls_per_node: dict[str, int] = {}
@@ -136,9 +140,76 @@ class ToolRegistry:
     def call(
         self, node: str, tool_name: str, args: Mapping | BaseModel, requested_by: str = "code"
     ) -> ToolResult:
+        """Run one tool call through the gate, inside a trace span. Knowledge tools also write a
+        ``retrieval`` audit event: who asked, what, which collection, and what came back."""
+        raw_args = args.model_dump() if isinstance(args, BaseModel) else dict(args)
+        tool = self._tools.get(tool_name)
+        knowledge = tool is not None and tool.kind == "knowledge"
+        with self.tracer.span(f"tool:{tool_name}", **{"tool.name": tool_name,
+                                                       "tool.node": node,
+                                                       "tool.requested_by": requested_by}) as span:
+            try:
+                result = self._call(node, tool_name, raw_args, requested_by)
+            except ToolError as err:
+                rec = getattr(err, "record", None)
+                span.set(**{"tool.call_id": rec.id if rec else None,
+                            "tool.status": rec.status if rec else "error",
+                            "tool.error_code": err.code.value})
+                span.error(err.code.value)
+                if knowledge:
+                    self._audit_retrieval(node, tool_name, raw_args, requested_by, rec, None,
+                                          error=f"{err.code.value}: {str(err)[:200]}")
+                raise
+            rec = result.record
+            span.set(**{"tool.call_id": rec.id, "tool.status": rec.status,
+                        "tool.duration_ms": rec.duration_ms, "tool.items": rec.result_items,
+                        "tool.bytes": rec.result_bytes})
+            if knowledge:
+                items = list(result.output.items)
+                span.set(**{"retrieval.collections": sorted({self._collection_of(tool_name, i)
+                                                             for i in items}),
+                            "retrieval.ids": [i.ref_id for i in items],
+                            "retrieval.scores": [float(i.score) for i in items],
+                            "retrieval.query": str(raw_args.get("query", ""))[:200]})
+                self._audit_retrieval(node, tool_name, raw_args, requested_by, rec, items)
+            return result
+
+    def _collection_of(self, tool_name: str, item) -> str:
+        if tool_name == "get_patient_history":
+            return f"patient_history__{self.week.patient_id}" if self.week else "patient_history"
+        return getattr(item, "collection", "")
+
+    def _audit_retrieval(self, node, tool_name, raw_args, requested_by, rec, items, error=None):
+        """One ``retrieval`` event per knowledge-tool call (who / what / which / result).
+        The query text is built by code from anomaly types and rule ids (no patient values);
+        returned passages are never logged, only their ids and scores."""
+        from agent.report.assemble import AGENT_VERSION
+
+        if tool_name == "get_patient_history":
+            pid = self.week.patient_id if self.week else None
+            collections = [f"patient_history__{pid}"] if pid else []
+            scope = {"patient_id": pid,
+                     "before_week": f"{self.week.start_utc:%G-W%V}" if self.week else None}
+        else:
+            collections = list(raw_args.get("collections") or
+                               ["clinical_guidelines", "agent_rules", "platform_docs"])
+            scope = None
+        self.audit.write(
+            "retrieval",
+            who={"run_id": self.audit.run_id, "agent_version": AGENT_VERSION, "node": node,
+                 "requested_by": requested_by, "on_behalf_of": self.requested_by_user},
+            what={"tool": tool_name, "call_id": rec.id if rec else None,
+                  "query": str(raw_args.get("query", ""))[:200], "k": raw_args.get("k"),
+                  "rule_id": raw_args.get("rule_id"),
+                  "record_types": raw_args.get("record_types")},
+            collections=collections, scope=scope,
+            status="ok" if error is None else "refused",
+            error=error,
+            results=[{"id": i.ref_id, "score": round(float(i.score), 4)} for i in (items or [])])
+
+    def _call(self, node: str, tool_name: str, raw_args: dict, requested_by: str) -> ToolResult:
         self._seq += 1
         call_id = f"tc-{self._seq:02d}"
-        raw_args = args.model_dump() if isinstance(args, BaseModel) else dict(args)
         started = time.perf_counter()
         tool = self._tools.get(tool_name)
         try:
@@ -162,7 +233,7 @@ class ToolRegistry:
                 where = ".".join(str(x) for x in first["loc"]) or "args"
                 raise ToolError(ToolErrorCode.INVALID_ARGS, f"{where}: {first['msg']}") from None
             ctx = ToolContext(client=self.client, call_id=call_id, week=self.week,
-                              knowledge=self.knowledge)
+                              knowledge=self.knowledge, run_id=self.audit.run_id)
             try:
                 output = tool.func(ctx, inp)
             except TechnohealthError as exc:

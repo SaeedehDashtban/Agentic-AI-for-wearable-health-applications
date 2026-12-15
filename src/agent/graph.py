@@ -56,6 +56,7 @@ class RunContext:
     llm_down: bool = False
     llm_trace: list[dict] = field(default_factory=list)
     mode: str = config.MODE  # "p1" | "p2" (ADR 0021); p2 needs registry.knowledge
+    tracer: Any = field(default_factory=lambda: __import__("agent.tracing").tracing.NullTracer())
 
     @property
     def llm_available(self) -> bool:
@@ -68,13 +69,24 @@ class RunContext:
         system = prompts.render("agent.system")
         n_before = len(self.llm.calls)
         started = time.perf_counter()
-        try:
-            reply = self.llm.complete(prompt.text, system=system.text)
-        except Exception as exc:
-            self.llm_down = True
-            self.audit.write("llm_error", node=node, prompt_id=prompt.prompt_id,
-                             error=f"{type(exc).__name__}: {str(exc)[:200]}")
-            raise LLMUnavailable(f"{type(exc).__name__}: {exc}") from exc
+        with self.tracer.span(f"llm:{node}", **{"llm.node": node,
+                                                 "llm.prompt_id": prompt.prompt_id}) as span:
+            try:
+                reply = self.llm.complete(prompt.text, system=system.text)
+            except Exception as exc:
+                self.llm_down = True
+                self.audit.write("llm_error", node=node, prompt_id=prompt.prompt_id,
+                                 error=f"{type(exc).__name__}: {str(exc)[:200]}")
+                span.error(f"{type(exc).__name__}")
+                raise LLMUnavailable(f"{type(exc).__name__}: {exc}") from exc
+            call = self.llm.calls[-1] if len(self.llm.calls) > n_before else None
+            span.set(**{"gen_ai.request.model": getattr(call, "model", None),
+                        "gen_ai.usage.input_tokens": getattr(call, "prompt_tokens", None),
+                        "gen_ai.usage.output_tokens": getattr(call, "output_tokens", None),
+                        "llm.thinking_tokens": getattr(call, "thinking_tokens", None),
+                        "llm.latency_ms": round((time.perf_counter() - started) * 1000, 2),
+                        "llm.prompt_sha256": hashlib.sha256(prompt.text.encode()).hexdigest(),
+                        "llm.prompt_chars": len(prompt.text), "llm.reply_chars": len(reply)})
         call = self.llm.calls[-1] if len(self.llm.calls) > n_before else None
         record = {
             "node": node, "prompt_id": prompt.prompt_id,
@@ -208,12 +220,35 @@ class _Stop(Exception):
 
 
 def run_week(state: AgentState, ctx: RunContext, until: str | None = None) -> AgentState:
-    """Run the graph with the routing of design §2.9. ``until``: stop after that node."""
+    """Run the graph with the routing of design §2.9. ``until``: stop after that node.
+    One trace span for the run (ADR 0014); nodes, tools and LLM calls nest under it."""
+    if ctx.registry is not None:
+        ctx.registry.tracer = ctx.tracer
+    cfg = state.config
+    with ctx.tracer.span("run_week", **{
+            "run.id": cfg.run_id, "run.patient_id": cfg.patient_id, "run.mode": ctx.mode,
+            "run.week": f"{cfg.window_start:%G-W%V}", "run.llm": ctx.llm is not None}) as span:
+        final = _run_week(state, ctx, until)
+        span.set(**{"run.status": final.status.value,
+                    "run.narrative_source": final.narrative_source,
+                    "run.anomalies": len(final.anomalies)})
+        if final.status == RunStatus.FAILED:
+            span.error("; ".join(final.errors)[:200])
+        return final
+
+
+def _run_week(state: AgentState, ctx: RunContext, until: str | None = None) -> AgentState:
     target = resolve(until).name if until else None
 
     def step(name: str, st: AgentState) -> AgentState:
         try:
-            st = run_node(resolve(name), st, ctx)
+            with ctx.tracer.span(f"node:{name}", **{"node.name": name}) as span:
+                try:
+                    st = run_node(resolve(name), st, ctx)
+                except Exception as exc:
+                    span.error(type(exc).__name__)
+                    raise
+                span.set(**{"node.status": st.status.value})
         except NodeContractError:
             raise  # a wiring bug: surface it in tests
         except Exception as exc:  # review C3: a crash ends the run cleanly, with a trace

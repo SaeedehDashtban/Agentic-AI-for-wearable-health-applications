@@ -46,6 +46,8 @@ flowchart LR
 | Grounding check | Every `[kb:…]` must be a retrieved chunk. Every number must come from the flag or from **the passage that sentence cites**. | External feedback (M2): the critic is code with ground truth |
 | Revise | Issues go back to the LLM once; the result reports `grounded` and the attempt history | The same loop as our narrative guardrail |
 
+The `corpus/` folder holds only corpus files (notes, `MANIFEST.json`) on purpose: the tests check it against the manifest and lock, so its description lives here.
+
 ## How to run
 
 From the repo root, with the venv active:

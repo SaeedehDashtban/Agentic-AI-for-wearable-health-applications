@@ -20,12 +20,15 @@ P2_KEYS = (*NARRATIVE_KEYS, "explanations", "relations")
 
 def references_block(state: AgentState) -> str:
     """P2: retrieved passages and history records, quoted as DATA for the prompt (ADR 0015)."""
+    from html import escape
+
     from agent.report.knowledge import body
 
     k = state.knowledge
     if k is None or k.status != "ok":
         return "(none)"
-    out = [f'<reference id="{r.ref_id}" title="{r.title}" section="{r.section.split(" > ")[-1]}">'
+    out = [f'<reference id="{escape(r.ref_id)}" title="{escape(r.title)}" '
+           f'section="{escape(r.section.split(" > ")[-1])}">'
            f"\n{body(r.text)}\n</reference>" for r in k.references]
     out += [f'<history id="{h.ref_id}" week="{h.week}" review="{h.review_source}">'
             f"\n{h.text}\n</history>" for h in k.history]

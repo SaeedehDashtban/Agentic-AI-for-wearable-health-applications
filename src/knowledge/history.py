@@ -259,6 +259,7 @@ def make_history_sink(config_path: str | None = None, *, store: VectorStore | No
 # ---------------------------------------------------------------- CLI
 
 SIMULATED_REVIEWER = "simulated-review"
+DEFAULT_REJECT = "SYN-0009:2026-W07"
 SIMULATED_COMMENT = ("Simulated acceptance to bootstrap synthetic history; no clinician "
                      "reviewed this report.")
 
@@ -315,9 +316,11 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--local", default="data/synthetic/default", help="generated cohort dir")
     b.add_argument("--weeks", type=int, default=4)
     b.add_argument("--runs-dir", default="data/memory/backfill_runs")
-    b.add_argument("--reject", action="append", default=["SYN-0009:2026-W07"],
-                   metavar="PID:WEEK", help="weeks the simulated reviewer rejects "
-                   "(default: SYN-0009:2026-W07, to show rejected weeks are never stored)")
+    b.add_argument("--reject", action="append", default=None, metavar="PID:WEEK",
+                   help="weeks the simulated reviewer rejects; replaces the default "
+                        f"({DEFAULT_REJECT}, which shows rejected weeks are never stored)")
+    b.add_argument("--no-default-reject", action="store_true",
+                   help="accept every week (no deliberate rejection)")
     b.add_argument("--patient", action="append", help="limit to these patients")
     s = sub.add_parser("sync", help="rebuild the patient_history index from memory")
     s.add_argument("--patient", action="append")
@@ -357,7 +360,9 @@ def main(argv: list[str] | None = None) -> int:
         for pid in args.patient or sink.memory.patients():
             print(sync_patient(store, emb, sink.memory, pid))
         return 0
-    reject = {tuple(r.split(":", 1)) for r in args.reject}
+    chosen = args.reject if args.reject is not None else (
+        [] if args.no_default_reject else [DEFAULT_REJECT])
+    reject = {tuple(r.split(":", 1)) for r in chosen}
     local = Path(args.local) if Path(args.local).is_absolute() else REPO_ROOT / args.local
     runs = Path(args.runs_dir) if Path(args.runs_dir).is_absolute() else REPO_ROOT / args.runs_dir
     print(f"Backfill: {args.weeks} prior weeks, LLM off, SIMULATED review "

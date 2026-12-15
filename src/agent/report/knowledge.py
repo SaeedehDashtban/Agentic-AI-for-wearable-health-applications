@@ -64,7 +64,10 @@ def section_from_state(knowledge: KnowledgeContext, relations) -> dict:
                      "facts": r.facts, "text": text, "citations": cites(text)})
     return {
         "status": knowledge.status,
-        "reason": knowledge.reason,
+        # clinician-facing text only; the technical reason is in the audit log and the run
+        # summary (review R8)
+        "reason": None if knowledge.status == "ok" else
+        "The reference library was not available for this run; background notes are omitted.",
         "corpus_versions": dict(knowledge.corpus_versions),
         "references": [{"ref_id": r.ref_id, "collection": r.collection, "title": r.title,
                         "source": r.source, "section": r.section.split(" > ")[-1],
@@ -189,7 +192,9 @@ def check_knowledge(report: dict, knowledge: KnowledgeContext | None, facts,
     guideline_shingles -= _data_shingles(report)
     issues: list[GuardrailIssue] = []
 
-    def check_cited(sentence: str, loc: str) -> None:
+    def check_cited(sentence: str, loc: str, source_only: bool = False) -> None:
+        """``source_only`` (explanations): numbers must come from the cited sources, so a
+        sentence cannot attribute this week's values to a guideline (review R7)."""
         ids = CITE_RE.findall(sentence)
         for cid in ids:
             if cid not in texts:
@@ -203,10 +208,11 @@ def check_knowledge(report: dict, knowledge: KnowledgeContext | None, facts,
         plain = CITE_RE.sub(" ", sentence)
         for m in NUM_RE.finditer(ID_RE.sub(" ", plain)):
             written = m.group(1)
-            if float(written) not in src_nums and not facts.matches(written):
-                issues.append(_issue("kb_numbers", loc,
-                                     f"number {written} is not in the cited source(s) or the "
-                                     "report facts"))
+            if float(written) in src_nums or (not source_only and facts.matches(written)):
+                continue
+            issues.append(_issue("kb_numbers", loc,
+                                 f"number {written} is not in the cited source(s)"
+                                 + ("" if source_only else " or the report facts")))
 
     def check_uncited(sentence: str, loc: str) -> None:
         m = GUIDELINE_MARKERS.search(sentence)
@@ -223,7 +229,7 @@ def check_knowledge(report: dict, knowledge: KnowledgeContext | None, facts,
         loc = f"knowledge.explanations[{i}]"
         for s in sentences(e["text"]):
             if CITE_RE.search(s):
-                check_cited(s, loc)
+                check_cited(s, loc, source_only=True)
             else:
                 issues.append(_issue("uncited_claim", loc,
                                      "every sentence of an explanation must cite a source",

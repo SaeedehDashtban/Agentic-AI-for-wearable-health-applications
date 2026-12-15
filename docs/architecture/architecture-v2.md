@@ -38,6 +38,19 @@
 
 New or changed components are drawn with a **thick border**. Unchanged Prototype 1 components have a normal border.
 
+**Status at v0.2-prototype2 (2026-12-14).** The diagram is the *target*; this table says what is built.
+
+| Component (ADR) | Status | Notes |
+|---|---|---|
+| Knowledge base (0012, 0018–0020) | ✅ built | Ingest, Chroma, local embeddings, restricted tools, cited background. Not built: glossary, hybrid search, score calibration |
+| Longitudinal memory (0013) | ✅ built | SQLite memory + `patient_history__<id>`, `finalize` hook, backfill. Not built: D-9 tool and "compared with previous weeks" metrics |
+| `relate_findings` / `retrieve_context` (0021) | ✅ built | `--mode p2`; P1 remains the default |
+| Observability (0014) | ✅ built | OTel spans per run (`trace/spans.jsonl`), `retrieval` audit events, HTML/Markdown viewer. Not built: Jaeger/OTLP export |
+| Policy and guardrail layer (0015) | ◐ partial | Built: ingest guards (allowlist, injection, patient data), output checks for citations and uncited claims. **Not built:** `policy.toml` (grants and budgets are still in code) |
+| Identity for tool access (0016) | ◐ partial | Built: run id, agent version, node and `--requested-by` (asserted) on every retrieval audit event. **Not built:** agent card, `Principal` object |
+| Evaluation v2 + CI gates (0017) | ◐ partial | Built: `--mode` in the harness, P1/P2 [detection check](../../eval/reports/p2_detection_check.md), P1 fingerprints in CI. **Not built:** retrieval metrics, Gemini comparison, ablations, gitleaks / pip-audit / eval gate in CI |
+| Containerized agent, tool catalog (week 11) | ⏳ planned | – |
+
 ```mermaid
 flowchart TB
     Clin((Clinician))
