@@ -253,7 +253,7 @@ If you use this work, please cite it with the metadata in [CITATION.cff](CITATIO
 
 ## Acknowledgements
 
-- This project was carried out at **Concordia University** under the supervision of **[TODO: Professor name]**, **[TODO: lab name]**, [TODO: department].
+- This project was carried out at **Concordia University** under the supervision of **Dr Paula Lago**, MEng ECE.
 - It builds on the lab's **Technohealth** framework for reproducible research with heterogeneous wearable data. The agent runs against a local mock of Technohealth, not the platform itself.
 - Agent patterns follow the DeepLearning.AI *Agentic AI* course (Andrew Ng). They are reimplemented on this use case; no course lab code is included.
 - The architecture is compared against AWS Prescriptive Guidance, *Govern and architect agentic AI*.
