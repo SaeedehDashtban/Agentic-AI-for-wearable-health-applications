@@ -2,6 +2,7 @@
 
 from types import SimpleNamespace
 
+import httpx
 import pytest
 
 from agent import config
@@ -228,3 +229,31 @@ def test_temperature_comes_from_config():
     llm, models, _ = make_gemini(["ok"], temperature=0.0)
     llm.complete("p")
     assert models.requests[0]["config"].temperature == 0.0
+
+
+def test_gemini_retries_a_dropped_connection(monkeypatch):
+    """The laptop slept mid-request: httpx raised RemoteProtocolError. Retry on the same model."""
+    monkeypatch.setattr(llm_mod.random, "uniform", lambda a, b: 0.0)
+    dropped = httpx.RemoteProtocolError("Server disconnected without sending a response.")
+    llm, models, sleeps = make_gemini([dropped, httpx.ConnectError("refused"), "ok"],
+                                      base_delay_s=2.0)
+    assert llm.complete("p") == "ok"
+    assert sleeps == [2.0, 4.0] and len(models.requests) == 3
+
+
+def test_connection_error_neither_cools_down_nor_switches_model(monkeypatch):
+    monkeypatch.setattr(llm_mod, "_UNAVAILABLE_UNTIL", {})
+    dropped = httpx.RemoteProtocolError("Server disconnected without sending a response.")
+    llm, models, _ = make_gemini([dropped, dropped], model="primary",
+                                 fallback_models=["backup"], max_attempts=2)
+    with pytest.raises(httpx.RemoteProtocolError):
+        llm.complete("p")
+    assert [r["model"] for r in models.requests] == ["primary", "primary"]
+    assert llm_mod._UNAVAILABLE_UNTIL == {}
+
+
+def test_is_retryable_classification():
+    assert llm_mod.is_retryable(Overloaded()) and llm_mod.is_model_unavailable(Overloaded())
+    assert llm_mod.is_retryable(httpx.ReadTimeout("slow"))
+    assert not llm_mod.is_model_unavailable(httpx.ReadTimeout("slow"))
+    assert not llm_mod.is_retryable(ServerBroke()) and not llm_mod.is_retryable(ValueError())

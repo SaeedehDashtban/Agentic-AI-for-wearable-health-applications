@@ -40,3 +40,11 @@ The full graph needed three things that the design left open:
 - **Negative:**
   - a degraded run looks like a normal one apart from `narrative_source: fallback` and a warning, so the evaluation must report how often it happens;
   - reviewer edits are checked (schema, forbidden terms, numbers), but problems are only warnings, because the reviewer has final authority.
+
+## Amendment (2026-12-16): retry dropped connections
+
+**Context.** During the Prototype 2 Gemini evaluation, 5 runs fell back to the template narrative. None of them was a Gemini failure: the laptop slept mid-request, and when it woke the connection was gone (httpx `RemoteProtocolError: Server disconnected without sending a response`). The wrapper retried only HTTP 429/503/504, so one dropped connection degraded the whole run.
+
+**Decision.** `src/agent/llm.py` also retries connection-level errors (`httpx.TransportError`: dropped, refused, timed out) with the same exponential backoff and attempt limit. Unlike 429/503/504, a connection error puts no model in cooldown and triggers no fallback to another model, because it says nothing about the model's availability.
+
+**Consequences.** Fewer avoidable template fallbacks. A truly unreachable network now costs up to `retry_max_attempts` tries before the fallback (worst case several minutes with the 300 s request timeout). Long evaluation runs on a laptop should still keep it awake (`caffeinate -i` on macOS).

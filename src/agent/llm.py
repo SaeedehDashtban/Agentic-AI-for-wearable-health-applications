@@ -5,7 +5,8 @@ Backends:
   and by the tutorials' simulated LLM.
 - ``ScriptedLLM``: returns pre-written responses in order. For unit tests.
 - ``GeminiLLM``: Google Gemini via the official ``google-genai`` SDK. Key from GEMINI_API_KEY,
-  model from ``agent.config``. Retries 429s with exponential backoff and can space out calls.
+  model from ``agent.config``. Retries 429/503/504 and dropped connections with exponential
+  backoff, falls back to the next model on 429/503/504, and can space out calls.
 
 All clients record their calls in ``.calls`` so we can count LLM calls (cost) and audit prompts.
 """
@@ -78,12 +79,32 @@ class ScriptedLLM:
         return response
 
 
-def is_retryable(exc: Exception) -> bool:
-    """True for transient HTTP errors (429 rate limit, 503 overloaded).
-
-    google-genai's ``errors.APIError`` carries the HTTP status in ``.code``.
-    """
+def is_model_unavailable(exc: Exception) -> bool:
+    """True for transient HTTP errors from the model service (429 rate limit, 503 overloaded,
+    504 timeout). google-genai's ``errors.APIError`` carries the HTTP status in ``.code``.
+    These put the model in cooldown and may trigger a fallback to the next model."""
     return getattr(exc, "code", None) in config.RETRYABLE_STATUS_CODES
+
+
+def is_connection_error(exc: Exception) -> bool:
+    """True when the connection itself failed: dropped ("Server disconnected without sending a
+    response"), refused, or timed out. google-genai uses httpx and lets these through unwrapped.
+    Typical cause: the laptop slept mid-request. Retried with backoff on the same model, since a
+    broken connection says nothing about the model's availability (no cooldown, no fallback)."""
+    try:
+        import httpx
+    except ImportError:  # pragma: no cover - httpx is a dependency of google-genai
+        return False
+    return isinstance(exc, httpx.TransportError)
+
+
+def is_retryable(exc: Exception) -> bool:
+    return is_model_unavailable(exc) or is_connection_error(exc)
+
+
+def _describe(exc: Exception) -> str:
+    code = getattr(exc, "code", None)
+    return f"HTTP {code}" if code is not None else type(exc).__name__
 
 
 def backoff_delay(attempt: int, base: float, cap: float) -> float:
@@ -153,7 +174,7 @@ class GeminiLLM:
                 if not is_retryable(exc) or attempt == self.max_attempts:
                     raise
                 delay = backoff_delay(attempt, self.base_delay_s, self.max_delay_s)
-                self.log(f"  [gemini] {model}: HTTP {getattr(exc, 'code', '?')}, retry {attempt}/"
+                self.log(f"  [gemini] {model}: {_describe(exc)}, retry {attempt}/"
                          f"{self.max_attempts - 1} in {delay:.0f}s")
                 self.sleep(delay)
             finally:
@@ -173,9 +194,9 @@ class GeminiLLM:
             try:
                 response = self._try_model(model, prompt, system)
             except Exception as exc:
-                if is_retryable(exc):
+                if is_model_unavailable(exc):
                     _UNAVAILABLE_UNTIL[model] = time.monotonic() + config.MODEL_COOLDOWN_S
-                if is_retryable(exc) and i + 1 < len(models):
+                if is_model_unavailable(exc) and i + 1 < len(models):
                     code = getattr(exc, "code", "?")
                     self.log(f"  [gemini] {model} still unavailable (HTTP {code}); "
                              f"falling back to {models[i + 1]}")
