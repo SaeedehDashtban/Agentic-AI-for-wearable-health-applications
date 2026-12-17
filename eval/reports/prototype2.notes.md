@@ -1,4 +1,4 @@
-## 5. Interpretation (hand-written, 2026-12-15)
+## 5. Interpretation (hand-written, 2026-12-15; Gemini part 2026-12-16)
 
 ### Status of this report
 
@@ -6,17 +6,18 @@
 |---|---|
 | Retrieval on the test set | ✅ complete (31 questions) |
 | End to end, LLM off (condition A), P1 vs P2 + ablations | ✅ complete (6 configurations × 18 patients = 108 runs) |
-| End to end with Gemini (condition B), P1 vs P2 | ⏳ **5 of 10 runs** (P1 done; P2 pending). Stopped by the Gemini free-tier daily quota (`429 RESOURCE_EXHAUSTED`) |
-| Repeatability with Gemini (SYN-0009, 2 more runs per mode) | ⏳ not started (same reason) |
+| End to end with Gemini (condition B), P1 vs P2 | ✅ complete: 10 of 10 runs, **all real Gemini narratives** (no template fallback in the tables) |
+| Repeatability with Gemini (SYN-0009, 2 more runs per mode) | ✅ complete: 4 of 4 runs, all real Gemini narratives |
 
-The scope of the Gemini part was reduced twice because of the quota. It now covers the **5 development patients where P2 has something to add**: findings to explain *and* an earlier week to cite (SYN-0002, -0004, -0006, -0007, -0009). Each is run in both modes, so P1 and P2 are compared on the same patients. SYN-0009 gets 2 more runs per mode for repeatability. That's about 9 more runs, roughly 30 Gemini calls. Patients without findings or history were left out: P2 adds nothing there, so they would cost calls for little information. The cost is a smaller sample, and it excludes "quiet" weeks. The runner now saves every finished run and resumes after a quota stop. To continue on a later day:
+**Scope.** The Gemini part covers the **5 development patients where P2 has something to add**: findings to explain *and* an earlier week to cite (SYN-0002, -0004, -0006, -0007, -0009). Each is run in both modes, so P1 and P2 are compared on the same patients; SYN-0009 has 2 more runs per mode. Quiet weeks were left out to save free-tier calls, so the sample is small and excludes them.
 
-```bash
-python -m agent_eval compare --part B && python -m agent_eval compare --part repeats
-python -m agent_eval compare --render
-```
+**How the Gemini part was run (2026-12-14 to 12-16).** The model and settings were the same throughout (`gemini-3.6-flash`, temperature 0.2, no model fallback):
+1. **12-14:** the free-tier daily quota (`429 RESOURCE_EXHAUSTED`) stopped the first attempt after about 12 runs. The scope was reduced and the runner made resumable.
+2. **12-15:** 3 P2 runs fell back to the template after repeated `503` (Gemini overloaded). They were **discarded and rerun**, not counted.
+3. **12-16:** the rerun fell back again 5 times. The cause was the laptop sleeping mid-request (wall clock 54–273 min against 1–3 min measured), which dropped the connection (`RemoteProtocolError`), and the wrapper did not retry connection errors. This led to a **fix** (`src/agent/llm.py` now retries dropped connections; ADR 0011 amendment). Those runs were discarded too, and later runs were kept awake with `caffeinate`. The free-tier quota then ran out again.
+4. **12-16 evening:** the last 5 runs (P2 SYN-0006 and the 4 repeats) ran on the **paid tier**: same model and settings, higher rate limits. All other runs used the free tier.
 
-**Until part B is complete, this report contains no real-model P1-vs-P2 comparison.** The P1 Gemini rows in §2 must not be compared against P2 numbers from condition A.
+Every row in §2 and §4 is a real Gemini run. Detection, text quality, citations and tokens are comparable across days and tiers; **wall time is not** (see below).
 
 ### Retrieval (§1)
 
@@ -41,17 +42,41 @@ python -m agent_eval compare --render
 - **Without history:** the 5 history citations on the development cohort disappear and each anomaly saves one tool call; nothing else changes.
 - **Recommendation:** keep k = 2–3. Revisit when unfiltered collections (guidelines) are populated.
 
-### Gemini, P1 only, partial (§2)
+### End to end with Gemini (§2, §4)
 
-- *(Figures for all 9 P1 runs finished before the scope was reduced; the tables in §2 show only the 5 in-scope patients.)*
-- **Every narrative was a real Gemini narrative:** 9 of 9 runs, no template fallback.
-- **2 of 9 first drafts** (SYN-0005, SYN-0006) had one guardrail issue each, 3.9 per 100 sentences. Both were fixed on the second attempt, and **0 issues remain in the saved reports**. This is the M2 external-feedback loop working with a real model.
-- **Cost:** about 7,100 prompt and 950 output tokens per run; about 54 s per run, almost all of it waiting for Gemini (free-tier spacing and occasional `429` retries).
+Per-run figures from `prototype2_runs/B.json` and `repeats.json`; thinking tokens from each run's `trace/llm_calls.jsonl`.
+
+| 5 paired patients, 1 run each | P1 | P2 |
+|---|---|---|
+| Anomaly P / R / F1, decoy false positives | 1 / 1 / 1, 0 | 1 / 1 / 1, 0 |
+| First drafts with a guardrail issue | 1 of 5 (SYN-0006; 1 issue in 36 sentences, fixed on the 2nd attempt) | 0 of 5 (0 in 57 sentences) |
+| Issues in saved reports | 0 | 0 |
+| Citations (resolved / relevant) | – | 22 (100% / 100%), 3.4 references and 1 earlier week per report |
+| Prompt tokens per run (mean) | 9,398 | 12,026 (+28%) |
+| Output tokens per run, excluding thinking | 1,351 | 1,485 (+10%) |
+| Thinking tokens per run (billed as output) | ≈ 9,150 | ≈ 8,830 |
+| LLM calls per run | 3.8 | 4.2 |
+
+- **Detection is identical,** as with the LLM off: the model never decides a flag.
+- **Draft quality.** We expected P2 to fail the guardrail more often: more text, every background sentence must cite, and its numbers must come from the source. It didn't. 0 of 7 P2 drafts had an issue (5 paired + 2 repeats), against 1 of 7 for P1. With 7 drafts each, **this is no evidence that P2 writes better**, only that the stricter P2 rules did not cause extra retries. Over all 11 P1 Gemini drafts (9 part-B runs, including 4 patients outside the paired set, plus 2 repeats), 2 needed one retry (SYN-0005, SYN-0006).
+- **Citations with a real model.** With the LLM off, 100% citation correctness only showed that the plumbing works. Here **Gemini wrote the background**, and every one of its 22 citations still points to a passage retrieved in that run and is relevant to the finding it explains. Each report also cites the patient's earlier week. This is the strongest evidence that the citation rules hold with a real model, but it is 5 reports, on our own corpus.
+- **Cost.** P2 prompts are about 28% longer (the references block); output grows about 10%. Thinking tokens, which dominate billed output, don't differ meaningfully. At the [Gemini pricing page](https://ai.google.dev/gemini-api/docs/pricing) rates seen on 2026-12-16 ($0.75 / $3.75 per 1M input / output tokens, introductory, until 2026-12-31), a run costs roughly **$0.04 (P1) to $0.05 (P2)**; at the standard $1.50 / $7.50, about $0.08–0.10. These are estimates from token counts, not billed amounts.
+- **Latency: the §2 means are not comparable.** P1's 5 runs ran on one free-tier day (55–82 s). P2's runs spread over three days with heavy `429`/`503` retries (SYN-0002 took 425 s), plus one paid-tier run. "LLM ms" includes retry back-off and the 6 s call spacing, so it is confounded the same way. The like-for-like comparison is the SYN-0009 repeats, run back to back on the paid tier: **P1 74 / 61 s, P2 70 / 81 s**, so no measurable difference within run-to-run noise. Without an LLM, retrieval adds about 15–25 ms (§3). The chart `figures/p2_cost_b.svg` therefore shows prompt tokens over the 5 patients but wall time only from the same-session repeats (P1 67 s, P2 75 s, mean of 2 each). With 2 runs per mode and a spread of 61–81 s, that 8 s gap is within run-to-run noise.
+
+### Repeatability on SYN-0009 (§4)
+
+3 runs per mode (the part-B run plus 2 repeats):
+- **Flags:** identical in all 6 runs (rule-based).
+- **Draft issues:** 0 in all 6 first drafts.
+- **Prompt tokens:** very stable, P1 8,670–8,840 and P2 13,615–13,659 (the prompt is built from the same data).
+- **Output and length:** output tokens 1,375–1,575 (P1) and 1,715–1,818 (P2); narrative length 9–10 sentences (P1) and 15–16 (P2).
+- **Thinking tokens** vary most: 8,564–11,215 (P1) and 8,595–10,326 (P2), about ±15%. Cost per run therefore varies by roughly that much.
+- **Wording differs between runs** (temperature 0.2). The guardrail checks every version against the same evidence, so the variation is in phrasing, not in facts that reach the clinician. Three runs give a range, not a variance estimate.
 
 ### Where P2 is worse, or not (yet) better
 
-1. **Slower and longer prompts.** P2 always does more work: 2–3 tool calls, retrieval, a references block in the prompt. With a real model the prompt will be larger. *Not yet measured with Gemini.*
-2. **More text means more chances for a draft to fail the guardrail:** every background sentence must cite, and its numbers must come from the source. We expect a higher first-draft issue rate than P1. *Not yet measured.*
+1. **Longer prompts and more work.** P2 always does more: about 2–4 more tool calls, retrieval, and a references block that makes Gemini prompts about 28% longer. Run time with Gemini showed no measurable difference in the like-for-like repeats. The cost difference is about a cent per run.
+2. **More text that must pass the guardrail.** P2 reports are longer (15–16 against 9–10 sentences on SYN-0009), and every background sentence must cite. In 7 Gemini drafts this caused no extra retries, but the sample is too small to rule out a higher failure rate on other patients.
 3. **The background explains our own rules, not clinical knowledge.** Until the supervisor chooses guideline sources, P2's citations tell a clinician *why a rule fired and when it can be wrong*. That is useful for trust, but it isn't medical evidence.
 4. **No cross-domain relations occurred in either cohort,** so `relate_findings` is untested on evaluation data. A cohort with co-occurring findings is needed.
 5. **History rests on simulated reviews.** Patients with history get one more citation, but no clinician ever accepted those weeks.
@@ -60,8 +85,8 @@ python -m agent_eval compare --render
 ### Threats to validity
 
 - **Synthetic, circular data:** the same team wrote the generator, labels, rules, knowledge notes and retrieval questions. The 100% citation relevance and the high recall are partly by construction. Real data and clinician-chosen sources are needed to know more.
-- **Small sample:** 18 patients × 1 week; 26 answerable retrieval questions; the Gemini comparison covers only 5 patients with findings and history (not the quiet weeks). The confidence intervals are wide (e.g. dev recall 95% CI ≈ 0.70–1.00).
-- **LLM nondeterminism:** the Gemini rows are single runs at temperature 0.2. The repeats that would estimate variance are still to run. Model updates on Google's side can change results over time.
-- **Free-tier artefacts:** latency includes rate-limit waits, and quota stops are not part of the system's behaviour. The runner excludes quota-stopped runs instead of counting them as fallbacks.
+- **Small sample:** 18 patients × 1 week; 26 answerable retrieval questions; the Gemini comparison covers only 5 patients with findings and history (not the quiet weeks) and 14 runs in total. The confidence intervals are wide (e.g. dev recall 95% CI ≈ 0.70–1.00).
+- **LLM nondeterminism:** the part-B rows are single runs at temperature 0.2. Repeats exist for one patient only (3 per mode). Model updates on Google's side can change results over time, even under the same model name.
+- **Free-tier artefacts and mixed tiers:** latency includes rate-limit waits and retries, and the runs span three days and two tiers. Quota stops and fallbacks caused by overload or a sleeping laptop were discarded and rerun, not counted. So the tables show the system with a working model, not its availability on the free tier.
 - **One embedding model, one corpus version:** results are for `bge-small-en-v1.5` (quantized ONNX) and the seed corpus at the locked versions in `meta.corpus_versions`. A different model or the future guideline corpus may behave differently.
 - **Timing on one laptop:** only relative differences are meaningful.

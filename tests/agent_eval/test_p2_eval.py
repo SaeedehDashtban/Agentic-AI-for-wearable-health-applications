@@ -84,3 +84,27 @@ def test_aggregate_uses_anomaly_counts_only():
     assert (a["precision"], a["recall"]) == (0.75, 0.75)
     assert a["draft_issues_per_100_sentences"] == 20.0 and a["fallback_runs"] == 1
     assert a["citation_relevant_pct"] == 75.0 and a["wall_s_mean"] == 2.0
+
+
+def test_same_session_wall_s_uses_repeats_and_skips_fallbacks():
+    from agent_eval.compare import same_session_wall_s
+
+    rep = {"runs": {
+        "P1 #1": {"development": {"SYN-0009": {"narrative_source": "llm", "wall_s": 74.0}}},
+        "P2 #1": {"development": {"SYN-0009": {"narrative_source": "llm", "wall_s": 70.0}}},
+        "P1 #2": {"development": {"SYN-0009": {"narrative_source": "llm", "wall_s": 61.0}}},
+        "P2 #2": {"development": {"SYN-0009": {"narrative_source": "fallback", "wall_s": 5.0}}},
+    }}
+    assert same_session_wall_s(rep) == {"P1": [74.0, 61.0], "P2": [70.0]}
+    del rep["runs"]["P2 #1"]                       # no LLM run left for P2
+    assert same_session_wall_s(rep) is None
+    assert same_session_wall_s(None) is None
+
+
+def test_bar_panels_custom_labels():
+    from agent_eval.charts import bar_panels
+
+    svg = bar_panels("t", ["P1", "P2"], [("tokens", [9398.0, 12025.6], "tok", ["9.4k", "12.0k"]),
+                                         ("calls", [8.3, 10.4], "")])
+    assert ">9.4k<" in svg and ">12.0k<" in svg and "12025.6" not in svg
+    assert ">8.3<" in svg and ">10.4<" in svg      # default label: value and unit

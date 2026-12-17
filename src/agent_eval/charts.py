@@ -66,10 +66,11 @@ def line_chart(title: str, xs: list[str], series: dict[str, list[float]], y_labe
     return "\n".join(out)
 
 
-def bar_panels(title: str, groups: list[str], panels: list[tuple[str, list[float], str]],
+def bar_panels(title: str, groups: list[str], panels: list[tuple],
                width: int = 620, height: int = 280) -> str:
     """Small multiples: one panel per measure (own y-scale), one bar per group (P1, P2).
-    ``panels``: (panel title, values per group, unit)."""
+    ``panels``: (panel title, values per group, unit[, bar labels]). Without bar labels each
+    bar is labelled ``f"{value:g} {unit}"``."""
     left, top, bottom, gap = 24, 56, 40, 40
     pw = (width - left * 2 - gap * (len(panels) - 1)) / len(panels)
     ph = height - top - bottom
@@ -77,14 +78,15 @@ def bar_panels(title: str, groups: list[str], panels: list[tuple[str, list[float
            f'viewBox="0 0 {width} {height}" role="img" aria-label="{escape(title)}">',
            f'<rect width="{width}" height="{height}" fill="{BG}"/>',
            _text(left, 24, title, 14, weight="600")]
-    for p, (ptitle, vals, unit) in enumerate(panels):
+    for p, (ptitle, vals, unit, *rest) in enumerate(panels):
+        labels = rest[0] if rest else [f"{v:g} {unit}".strip() for v in vals]
         x0 = left + p * (pw + gap)
         vmax = max(vals) * 1.25 or 1
         out.append(_text(x0, top - 14, ptitle, 12, INK2))
         out.append(f'<line x1="{x0}" x2="{x0 + pw}" y1="{top + ph}" y2="{top + ph}" '
                    f'stroke="{GRID}" stroke-width="1"/>')
         bw = min(56, pw / (len(groups) * 1.8))
-        for i, (g, v) in enumerate(zip(groups, vals, strict=True)):
+        for i, (g, v, lab) in enumerate(zip(groups, vals, labels, strict=True)):
             cx = x0 + pw * (i + 0.5) / len(groups)
             h = ph * v / vmax
             y = top + ph - h
@@ -94,9 +96,9 @@ def bar_panels(title: str, groups: list[str], panels: list[tuple[str, list[float
                        f'Q{cx - bw / 2:.1f},{y:.1f} {cx - bw / 2 + r:.1f},{y:.1f} '
                        f'H{cx + bw / 2 - r:.1f} Q{cx + bw / 2:.1f},{y:.1f} '
                        f'{cx + bw / 2:.1f},{y + r:.1f} V{top + ph:.1f} Z" '
-                       f'fill="{SERIES[i % len(SERIES)]}"><title>{escape(g)}: {v:g} {unit}'
+                       f'fill="{SERIES[i % len(SERIES)]}"><title>{escape(g)}: {escape(lab)}'
                        "</title></path>")
-            out.append(_text(cx, y - 6, f"{v:g} {unit}", 12, INK, "middle"))
+            out.append(_text(cx, y - 6, lab, 12, INK, "middle"))
             out.append(_text(cx, top + ph + 18, g, 12, INK2, "middle"))
     out.append("</svg>")
     return "\n".join(out)

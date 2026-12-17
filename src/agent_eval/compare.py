@@ -315,6 +315,19 @@ def _row(label, a, cols):
     return f"| {label} | " + " | ".join(f(a.get(c)) for c in cols) + " |"
 
 
+def same_session_wall_s(rep: dict | None) -> dict[str, list[float]] | None:
+    """Wall time of the repeat runs per mode (P1, P2). Unlike part B, the repeats of a patient
+    run back to back in one session, so their run times are comparable. Fallback runs are
+    skipped. None unless both modes have at least one LLM run."""
+    out: dict[str, list[float]] = {"P1": [], "P2": []}
+    for key, by_cohort in (rep or {}).get("runs", {}).items():
+        mode = key.split()[0]
+        for row in by_cohort.get("development", {}).values():
+            if mode in out and row.get("narrative_source") == "llm" and row.get("wall_s"):
+                out[mode].append(row["wall_s"])
+    return out if out["P1"] and out["P2"] else None
+
+
 def render(out_md: Path = ROOT / "eval" / "reports" / "prototype2.md") -> Path:
     from agent_eval.charts import bar_panels, line_chart
 
@@ -397,11 +410,20 @@ def render(out_md: Path = ROOT / "eval" / "reports" / "prototype2.md") -> Path:
         p1, p2 = (agg([r for c in B["runs"][k].values() for pid, r in c.items()
                        if pid in B_PATIENTS]) for k in ("P1", "P2"))
         if p1["tokens_in_mean"] and p2["tokens_in_mean"]:
+            lines += ["*Wall s and LLM ms above include free-tier rate-limit waits and retries, "
+                      "and the runs span several days, so they are not comparable between P1 "
+                      "and P2. The chart's time panel uses the same-session repeats (§4).*", ""]
+            toks = [p1["tokens_in_mean"], p2["tokens_in_mean"]]
+            panels = [(f"Prompt tokens per run, {len(B_PATIENTS)} patients (mean)", toks, "tok",
+                       [f"{t / 1000:.1f}k tok" for t in toks])]
+            same = same_session_wall_s(rep)
+            if same:
+                n = min(len(v) for v in same.values())
+                walls = [round(sum(same[k]) / len(same[k]), 1) for k in ("P1", "P2")]
+                panels.append((f"Wall time, {', '.join(REPEAT_PATIENTS)} repeats (mean of {n})",
+                               walls, "s", [f"{w:.0f} s" for w in walls]))
             (fig_dir / "p2_cost_b.svg").write_text(bar_panels(
-                f"P1 vs P2 per run with Gemini ({len(B_PATIENTS)} patients)", ["P1", "P2"],
-                [("Prompt tokens per run (mean)", [p1["tokens_in_mean"], p2["tokens_in_mean"]],
-                  "tok"),
-                 ("Wall time per run (mean)", [p1["wall_s_mean"], p2["wall_s_mean"]], "s")]))
+                "P1 vs P2 per run with Gemini", ["P1", "P2"], panels))
             lines += ["![P1 vs P2 cost](figures/p2_cost_b.svg)", ""]
     if A:
         lines += ["![P1 vs P2, LLM off](figures/p1_vs_p2_condition_a.svg)", ""]
