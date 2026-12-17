@@ -10,8 +10,8 @@ abstract: >-
   Synthetic data only; not a medical device.
 authors:
   - family-names: Dashtban
-    given-names: Saeedeh
-    affiliation: "Concordia University"
+    given-names: Saeideh
+    affiliation: "Department of Electrical and Computer Engineering, Concordia University"
 repository-code: "https://github.com/SaeedehDashtban/Agentic-AI-for-wearable-health-applications"
 license: MIT
 keywords:

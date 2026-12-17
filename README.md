@@ -245,7 +245,7 @@ If you use this work, please cite it with the metadata in [CITATION.cff](CITATIO
 
 ```bibtex
 @software{dashtban_agentic_wearable_health,
-  author  = {Dashtban, Saeedeh},
+  author  = {Dashtban, Saeideh},
   title   = {Agentic AI for Wearable Health Applications},
   year    = {2026},
   url     = {https://github.com/SaeedehDashtban/Agentic-AI-for-wearable-health-applications},
