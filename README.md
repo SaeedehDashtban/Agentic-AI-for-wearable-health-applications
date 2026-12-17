@@ -206,7 +206,7 @@ All 12 weeks of the project plan. ✅ done · ⏳ in progress.
 | 3 | Agent graph design | ✅ [agent-graph-v1.md](docs/architecture/agent-graph-v1.md), ADRs 0006–0009 |
 | 4 | Agent graph v0: state, nodes, read-only tools | ✅ `src/agent/` end to end on one patient-week |
 | 5 | Guardrails, human review, first evaluation | ✅ guardrail + review step, [baseline evaluation](eval/reports/prototype1.md) |
-| 6 | **Midterm**: Prototype 1 | ✅ [v0.1-prototype1](docs/releases/v0.1-prototype1.md) |
+| 6 | Prototype 1 milestone | ✅ [v0.1-prototype1](docs/releases/v0.1-prototype1.md) |
 | 7 | Knowledge-base ingestion | ✅ `src/knowledge/ingest/`, [AWS reference](docs/architecture/aws-reference.md), [architecture v2](docs/architecture/architecture-v2.md) |
 | 8 | Vector store and patient history | ✅ Chroma store, per-patient history with access control |
 | 9 | Retrieval-grounded reasoning: Prototype 2 | ✅ `--mode p2`, cited background; [v0.2-prototype2](docs/releases/v0.2-prototype2.md) |

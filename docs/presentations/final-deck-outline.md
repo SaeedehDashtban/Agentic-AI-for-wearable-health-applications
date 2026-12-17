@@ -1,5 +1,7 @@
 # Final presentation: deck outline (15 slides, 20 minutes)
 
+The slides built from this outline: [final-prototype2.pptx](final-prototype2.pptx) and [PDF](final-prototype2.pdf). Speaker notes are in the PowerPoint file.
+
 **Audience:** supervisor and examiners.
 **Status of the evidence (2026-12-16):**
 - built and measured: Prototype 1, Prototype 2 (knowledge base, `--mode p2`), tracing;
@@ -23,7 +25,7 @@
 
 **Headline:** Clinicians cannot read a week of minute-level wearable data per patient, and a plain LLM summary cannot be trusted with the numbers.
 
-**Visual:** Left: one patient-week as raw volume (≈ 7 × 1,440 minutes × 4 signals ≈ 40k rows; `sandbox.md` size check). Right: three failure icons: invented numbers, missed data gaps, no evidence trail.
+**Visual:** Left: one patient-week as raw volume (7 days × 1,440 minutes × 5 modalities ≈ 50k rows; `sandbox.md` size check). Right: three failure icons: invented numbers, missed data gaps, no evidence trail.
 
 **Speaker notes:** "A single patient-week is tens of thousands of samples across heart rate, steps, sleep, EDA and medication logs. Nobody reviews that by hand. Asking an LLM to summarise it directly is risky in exactly the way that matters clinically. In our own Module-2 experiment with Gemini, self-reflection *added* unsupported numbers (7 vs 2 lines) and invented a low-heart-rate flag. So the problem isn't 'summarise'. It's 'summarise so that every number is traceable, gaps are visible, and a clinician signs off'."
 
@@ -230,7 +232,7 @@ Also: a larger real-model evaluation (more patients, quiet weeks, more repeats),
 - **Grounded:** 100% of P2 citations resolve and are relevant; recall@5 = 1.00.
 - **Governed:** restricted tools, per-patient isolation (90 pairs), a full trace per run.
 
-Repo link and the tag `v0.2-prototype2`.
+Repo link.
 
 **Speaker notes:** "To sum up:
 - Keeping the LLM out of the numbers and the flags, and checking everything it writes against code, gave us a system that's accurate on what it was designed to detect and transparent about why.

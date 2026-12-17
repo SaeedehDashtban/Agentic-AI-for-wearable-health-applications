@@ -56,7 +56,7 @@ Prototype 2: knowledge base and cited background. [Release notes](docs/releases/
 
 ## [v0.1-prototype1] - 2026-12-13
 
-Prototype 1, the week-6 midterm milestone. [Release notes](docs/releases/v0.1-prototype1.md).
+Prototype 1, the week-6 milestone. [Release notes](docs/releases/v0.1-prototype1.md).
 
 ### Added
 - **A plain-Python agent graph** (ADR 0007) with 15 nodes:
