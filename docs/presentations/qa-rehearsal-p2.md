@@ -42,11 +42,13 @@ Status of the evidence (2026-12-14):
 - elsewhere, guideline-style wording or copied guideline text without a citation is rejected;
 - rejected drafts get structured feedback; after three tries a template with extractive, cited sentences replaces them.
 
-During evaluation a test found a real hole: 'fact, citation, then an uncited claim' was treated as one cited sentence. That's fixed, with a regression test. The remaining weakness: a paraphrased claim with no guideline wording can slip through outside the explanations."
+During evaluation a test found a real hole: 'fact, citation, then an uncited claim' was treated as one cited sentence. That's fixed, with a regression test.
 
-**Evidence:** `src/agent/report/knowledge.py`; ADR 0021; `test_uncited_sentence_after_a_cited_one_is_caught`.
+With Gemini writing the background for five patients, all 22 citations it produced pointed to a passage retrieved in that run and fitted the finding, and no P2 draft needed a retry. The remaining weakness: a paraphrased claim with no guideline wording can slip through outside the explanations."
 
-**Don't overclaim:** "detected heuristically", not "prevented".
+**Evidence:** `src/agent/report/knowledge.py`; ADR 0021; `test_uncited_sentence_after_a_cited_one_is_caught`; `prototype2.md` §2 (22 Gemini citations, 100% resolved and relevant).
+
+**Don't overclaim:** "detected heuristically", not "prevented". 22 citations in 5 reports, on our own corpus, is not proof for clinical guidelines.
 
 ---
 
@@ -125,12 +127,19 @@ In deployment, only clinician-accepted weeks would enter history."
 
 **Why they ask:** LLM nondeterminism and sample size.
 
-**Answer (before the 15 Dec runs complete):** "It's the weakest part, and I'll be specific. The free-tier quota stopped the first attempt, so I narrowed the scope to the 5 patients where P2 adds something, each run in both modes, plus repeats of one patient. Results are single runs at temperature 0.2, on a pinned model with no fallback. What I have so far is 9 P1 runs: 2 of 9 first drafts had a guardrail issue, both fixed on the retry, and 0 issues reached a saved report. The P1-vs-P2 numbers are finishing now. Even then it's a small sample, and Google can change the model under the same name."
+**Answer:** "It's the smallest part of the evaluation, and I'll be specific. Gemini, pinned model, temperature 0.2, on the 5 patients where P2 has something to cite, each in both modes, plus 3 runs per mode on one patient.
+- Detection was identical in every run, because rules decide.
+- P2 first drafts: 0 of 5 with a guardrail issue; P1: 1 of 5, fixed on the retry. Zero issues reached a saved report.
+- All 22 Gemini citations resolved and were relevant.
+- Across the repeats, flags never changed and no draft needed a retry. Prompt tokens were stable within about 1%; the model's thinking tokens varied by about 15%; the wording varied.
 
-**Evidence:** `prototype2.md` §2 and §4; `prototype2.notes.md` "Status of this report".
-**Update after 15 Dec:** replace with the measured draft-issue rates, tokens and latency for P1 vs P2, and the spread across the SYN-0009 repeats.
+It took three days: quota stops, a Google overload, and my laptop sleeping mid-request. Every run that fell back to the template for those reasons was discarded and rerun, so all 14 runs are real model narratives. Fourteen runs are enough to show the pipeline works with a real model, not to estimate error rates. And Google can change the model behind the same name."
 
-**Don't overclaim:** don't present 9 single runs as a statistical result.
+**Evidence:** `prototype2.md` §2 and §4; `prototype2.notes.md` "Status of this report" and "End to end with Gemini"; ADR 0011 amendment (connection-retry fix).
+
+**Don't overclaim:**
+- Don't say P2 writes better drafts: 0 of 5 against 1 of 5 is not a difference.
+- Don't quote the 68 s vs 184 s means; they're confounded by free-tier retries on different days.
 
 ---
 
@@ -138,11 +147,11 @@ In deployment, only clinician-accepted weeks would enter history."
 
 **Why they ask:** practicality.
 
-**Answer:** "Measured without an LLM, P2 adds about two tool calls and 15 to 25 milliseconds of retrieval per patient-week. With Gemini, a P1 run used about 7,000 prompt tokens and took about a minute on the free tier, almost all of it waiting for the model. P2 adds a references block, so prompts will grow; that's being measured now. I report tokens, not dollars, because current prices aren't in my sources. For a clinic: the weekly batch is easy to parallelise across patients. What has to change is isolation, which should be enforced by the database, a reviewer interface instead of a CLI, and deployment. The architecture maps onto AWS (Bedrock Knowledge Bases, AgentCore Gateway and observability) behind the interfaces we already have."
+**Answer:** "Without an LLM, P2 adds two to four tool calls and 15 to 25 milliseconds of retrieval per patient-week. With Gemini, P2 prompts are about 28% longer, 12,000 against 9,400 tokens, and output barely changes. At the list prices on Google's pricing page in December 2026, that's roughly four to five cents per patient-week, so about one cent more for P2. Run time was the same under the same conditions, about a minute per week, almost all of it waiting for the model. For a clinic: the weekly batch is easy to parallelise across patients. What has to change is isolation, which should be enforced by the database, a reviewer interface instead of a CLI, and deployment. The architecture maps onto AWS (Bedrock Knowledge Bases, AgentCore Gateway and observability) behind the interfaces we already have."
 
-**Evidence:** `p2_detection_check.md` (cost); `prototype2.md` §2; `aws-gap-analysis.md`; deck slide 14.
+**Evidence:** `p2_detection_check.md` (LLM-off cost); `prototype2.md` §2 and `prototype2.notes.md` (tokens, price estimate with link and date); `aws-gap-analysis.md`; deck slide 14.
 
-**Don't overclaim:** no cost-per-patient in dollars, and no throughput numbers; neither was measured.
+**Don't overclaim:** the dollar figures are estimates from token counts and a dated price list, not a bill. No throughput numbers were measured.
 
 ---
 
@@ -157,4 +166,8 @@ In deployment, only clinician-accepted weeks would enter history."
 | P2 citations 100% resolve, 100% relevant (43 citations, LLM off) | `prototype2.md` §3 |
 | +2 tool calls per run (8.3 → 10.4); retrieval 15–25 ms | `p2_detection_check.md` |
 | Isolation: 90 ordered patient pairs + tampering + mutation test | `test_kb_history.py` |
-| Gemini P1: 2 of 9 first drafts needed one retry; 0 final issues; ~7.1k prompt tokens, ~54 s per run | `prototype2.md` §2 |
+| Gemini, 5 paired patients: first drafts with an issue P1 1/5, P2 0/5; 0 final issues | `prototype2.md` §2 |
+| Gemini citations: 22, 100% resolved, 100% relevant; 1 earlier week cited per P2 report | `prototype2.md` §2 |
+| Gemini prompt tokens per run: P1 9.4k, P2 12.0k (+28%); thinking ≈ 9k both | `prototype2.notes.md` |
+| ≈ $0.04 (P1) / $0.05 (P2) per run at Dec-2026 introductory list prices (estimate) | `prototype2.notes.md` |
+| SYN-0009 ×3 per mode: flags identical, 0 draft issues, same-session time P1 74/61 s, P2 70/81 s | `prototype2.md` §4 |

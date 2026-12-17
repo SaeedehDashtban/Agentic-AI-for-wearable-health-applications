@@ -1,12 +1,9 @@
 # Final presentation: deck outline (15 slides, 20 minutes)
 
 **Audience:** supervisor and examiners.
-**Status of the evidence (2026-12-15):**
+**Status of the evidence (2026-12-16):**
 - built and measured: Prototype 1, Prototype 2 (knowledge base, `--mode p2`), tracing;
-- retrieval evaluation and the LLM-off P1-vs-P2 comparison: done;
-- the **Gemini P1-vs-P2 comparison is incomplete**, because the free-tier quota ran out after about 12 runs.
-
-Slides that depend on it are marked **⏳** and have a fallback.
+- retrieval evaluation, the LLM-off P1-vs-P2 comparison with ablations, and the Gemini P1-vs-P2 comparison (5 paired patients + repeats, 14 real-model runs): **all done**.
 
 **Timing:** about 80 s per slide, 2.5 min for the demo; total 20:00. Every number below is from `eval/reports/` or `docs/`.
 
@@ -146,34 +143,36 @@ The script runs 0 preflight → 1 P1 run (flags) → 2 P2 run (prints the cited 
 
 ## 10. How we evaluated (1:00)
 
-**Headline:** Labelled synthetic cohorts, a retrieval test set written before any run, and a P1-vs-P2 comparison on identical data.
+**Headline:** Labelled synthetic cohorts, a retrieval test set written before any run, and P1 vs P2 on identical data, with and without a real LLM.
 
 **Visual:** Three boxes:
 1. Detection: 18 patients (10 development + 8 stress), labels and decoys, 95% Wilson intervals.
 2. Retrieval: 31 questions (20 shared, 6 history, 3 out-of-scope, 2 checks), dev/test split.
-3. End to end: P1 vs P2, LLM off with ablations (top-k 3/5/10, without history); Gemini pinned ⏳.
+3. End to end: P1 vs P2, LLM off with ablations (top-k 3/5/10, without history; 108 runs), and with Gemini pinned (5 paired patients, plus 3 runs per mode on SYN-0009; 14 runs, all real Gemini narratives).
 
-**Speaker notes:** "Three levels. Detection against generator labels, including decoys that must not be flagged. Retrieval quality on a question set I wrote before running anything, so it couldn't be tuned to the results. And end to end, P1 against P2 on the same patients with the same seeds. The real-model comparison is incomplete: the Gemini free-tier quota ran out after about twelve runs. I'll show what's measured and mark what isn't."
+**Speaker notes:** "Three levels. Detection against generator labels, including decoys that must not be flagged. Retrieval quality on a question set I wrote before running anything, so it couldn't be tuned to the results. And end to end, P1 against P2 on the same patients: first without an LLM, then with Gemini on the five patients where P2 has something to cite. The Gemini part took three days. The free-tier quota ran out twice, Google's servers were overloaded once, and once my laptop went to sleep mid-request. Every run that fell back to the template for those reasons was discarded and rerun, so all 14 Gemini runs in the results are real model narratives. The sleep problem also exposed a bug: the wrapper didn't retry dropped connections. That's now fixed and tested."
 
 ---
 
 ## 11. Results: P1 vs P2 (1:30)
 
-**Headline:** P2 adds fully cited, relevant background at no cost to detection: identical F1, about 2 more tool calls and well under 0.1 s per run.
+**Headline:** P2 adds fully cited, relevant background, and with Gemini every citation still checks out. Detection is identical, there were no extra guardrail retries, and the cost is about 28% more prompt tokens.
 
-**Visual: one chart:** `eval/reports/figures/p1_vs_p2_condition_a.svg` (tool calls 8.3 → 10.4; wall time 0.90 → 0.93 s per run, LLM off, 18 patients). ⏳ Replace with `figures/p2_cost_b.svg` (Gemini tokens and latency) when condition B is done.
+**Visual: one chart:** `eval/reports/figures/p2_cost_b.svg`. Left panel: prompt tokens per run over the 5 paired patients (9.4k → 12.0k). Right panel: wall time from the same-session SYN-0009 repeats (67 s → 75 s, mean of 2; spread 61–81 s, so within noise). The part-B wall-time means aren't shown: they include free-tier retries on different days.
 
-**Visual: one table** (from `p2_detection_check.md`, `prototype2_runs/A.json`, `retrieval.json`):
+**Visual: one table** (from `prototype2.md` §1–§4):
 
 | | P1 | P2 |
 |---|---|---|
 | Anomaly F1: development / stress | 1.00 / 0.71 | 1.00 / 0.71 |
 | Decoy false positives | 0 | 0 |
-| Guardrail violations in saved reports | 0 | 0 |
-| Citations per run (all resolve / relevant) | – | 2.4 (100% / 100%) |
+| Gemini first drafts with a guardrail issue | 1 of 5 | 0 of 5 |
+| Issues in saved reports | 0 | 0 |
+| Gemini citations (all resolve / relevant) | – | 22 (100% / 100%) |
 | Retrieval recall@5 · MRR (test set) | – | 1.00 · 0.93 |
+| Gemini prompt tokens per run | 9.4k | 12.0k (+28%) |
 
-**Speaker notes:** "Detection is identical, by design. Retrieval attaches references and can never change a flag, and a test checks this per patient. Every citation P2 produced resolves to a passage retrieved in that run and is relevant to the finding it explains. On the test set, the right document is in the top five for every answerable question, with MRR 0.93; one generic question is missed at top-3. The cost is two or three extra tool calls and roughly 15 to 25 milliseconds of retrieval. Without an LLM, that's within noise. With Gemini, P2 prompts will be longer; that measurement is pending."
+**Speaker notes:** "Detection is identical, by design: retrieval attaches references and can never change a flag. On the retrieval test set the right document is in the top five for every answerable question. The real test is Gemini writing the background. Across five patients it produced 22 citations, and every one points to a passage retrieved in that run and fits the finding it explains. I expected P2 drafts to fail the guardrail more often, since every sentence must cite. They didn't: zero of five, against one of five for P1. With five runs that's 'no worse', not 'better'. The cost is about 28% more prompt tokens, roughly a cent per run at current list prices, and no measurable difference in run time when both run under the same conditions. Repeating SYN-0009 three times per mode, the flags never changed and no draft needed a retry; only the wording and the model's internal reasoning tokens varied."
 
 ---
 
@@ -216,9 +215,9 @@ The limitations are serious. Our evaluation is optimistic because we wrote the g
 2. **AWS deployment:** mapping from `aws-gap-analysis.md` (Bedrock Knowledge Bases / Aurora pgvector, AgentCore Gateway + Policy, AgentCore observability), plus the not-yet-built `policy.toml`, agent card and CI gates.
 3. **Multi-patient:** a weekly triage queue across a panel; database-enforced isolation (pgvector row-level security); a reviewer UI.
 
-Also: finish the Gemini comparison, calibrate the score threshold, add a held-out cohort.
+Also: a larger real-model evaluation (more patients, quiet weeks, more repeats), calibrate the score threshold, add a held-out cohort.
 
-**Speaker notes:** "The obvious next step is real data, and that requires ethics approval first. Then de-identified Technohealth data, a clinician setting thresholds and choosing guideline sources, and a prospective comparison with clinician reading. The architecture was designed to map onto AWS services, so deployment replaces implementations behind existing interfaces. Moving from one patient to a panel needs database-enforced isolation and a proper review interface. In the short term: complete the real-model evaluation and calibrate retrieval."
+**Speaker notes:** "The obvious next step is real data, and that requires ethics approval first. Then de-identified Technohealth data, a clinician setting thresholds and choosing guideline sources, and a prospective comparison with clinician reading. The architecture was designed to map onto AWS services, so deployment replaces implementations behind existing interfaces. Moving from one patient to a panel needs database-enforced isolation and a proper review interface. In the short term: a larger real-model evaluation and calibrating retrieval."
 
 ---
 
@@ -245,7 +244,8 @@ The open questions are clinical rather than technical: thresholds, guideline sou
 ## Preparation checklist
 
 - [ ] Before rehearsal, regenerate the demo run and screenshots (`report.md` P2 section and `trace.html`).
-- [ ] ⏳ Slides 10 and 11: update when the Gemini comparison (condition B) is done; otherwise keep the "pending" wording.
+- [x] Slides 10 and 11 updated with the Gemini results (2026-12-16).
+- [x] Slide 11 chart fixed (2026-12-16): the time panel now uses the same-session repeats.
 - [ ] Export the SVG figures (`eval/reports/figures/`) to PNG for the slide tool if it can't import SVG.
 - [ ] Rehearse slide 9 with `bash scripts/demo.sh` (offline by default) so the demo never depends on network or quota.
 - [ ] Slide 3: confirm with the supervisor how to describe Technohealth publicly (we only have the paper title).

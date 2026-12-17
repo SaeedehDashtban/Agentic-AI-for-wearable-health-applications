@@ -79,7 +79,9 @@ All numbers are from [eval/reports/](eval/reports/), on synthetic cohorts: 10 de
 | Knowledge-base retrieval, 26 answerable questions | n/a | recall@5 1.00, MRR 0.93 |
 | Other patients' history ever retrieved | n/a | never (isolation check passes) |
 | Tool calls per run, development (LLM off) | 8.4 | 10.7 |
-| Real model (Gemini), 5 paired patients | first drafts with an issue were fixed by the guardrail loop; 0 issues in final reports | ⏳ running ([report](eval/reports/prototype2.md)) |
+| Real model (Gemini), 5 paired patients: first drafts with a guardrail issue / issues in saved reports | 1 of 5 / 0 | 0 of 5 / 0 |
+| Gemini citations that resolve / are relevant | n/a | 22 citations, 100% / 100% |
+| Gemini prompt tokens per run | 9.4k | 12.0k (+28%) |
 
 **Read with care:**
 - The same team wrote the generator, its labels and the rules, so development scores are optimistic.
@@ -178,11 +180,11 @@ python -m agent.run --patient P009 --week 2026-W10 --llm off --mode p2 --local d
 ## Limitations
 
 - **Synthetic data only.** No real patient has ever been processed. Technohealth's real schema and API were not available, so the sandbox contract ("v0") is our assumption.
-- **The evaluation is optimistic.** The same team wrote the generator, its labels and the rules. The Gemini comparison is small (5 patients) and the randomized held-out cohort has not been run yet.
+- **The evaluation is optimistic.** The same team wrote the generator, its labels and the rules. The Gemini comparison is small (5 patients, 14 runs; repeats for one patient only) and the randomized held-out cohort has not been run yet.
 - **Thresholds are illustrative,** not clinical criteria. These include 130 bpm at rest for 30 min with dips of ≤ 2 min, 3 short nights, 2 missed doses and +10 bpm resting heart rate. All are in `agent.toml` and need clinical review.
 - **The guardrail has no context.** A wrong number that happens to equal another fact in the report passes. Numbers written as words aren't checked. The omission check looks for words, not meaning. Forbidden terms are a regex list.
 - **Time:** UTC is treated as the patient's local time (night = 00:00–06:00 UTC). Baselines come from the same week, with no long-term history.
-- **LLM:** a single LLM failure switches the rest of the run to the template narrative (conservative by design). The Gemini free tier can be overloaded.
+- **LLM:** a single LLM failure switches the rest of the run to the template narrative (conservative by design). Rate limits, overload and dropped connections are retried first. The Gemini free tier can be overloaded or out of quota for the day.
 - **Human review** is a command-line step. There is no reviewer UI, queue or notification.
 - **Prototype 2:**
   - The background cites our own rule notes and platform definitions; the `clinical_guidelines` collection is empty until the supervisor chooses sources.
@@ -190,7 +192,7 @@ python -m agent.run --patient P009 --week 2026-W10 --llm off --mode p2 --local d
   - There is no retrieval score cut-off yet (`min_score = 0`).
   - The 4 history weeks per patient were accepted by a **simulated** review.
   - `relate_findings` found no co-occurring findings in either evaluation cohort.
-  - The real-model (Gemini) part of the P2 evaluation covers 5 patients and is still running on the free tier.
+  - The real-model (Gemini) comparison covers 5 patients over three days and two pricing tiers, so its run times are not comparable; only tokens and text quality are.
 - `src/agent/` still contains the tutorial-era helpers (`tools/hr_stats.py`, `guardrails/number_check.py`, `evaluation.py`), which only `tutorials/` uses. The agent's guardrail is `report/checks.py`.
 
 ## Roadmap
@@ -208,7 +210,7 @@ All 12 weeks of the project plan. ✅ done · ⏳ in progress.
 | 7 | Knowledge-base ingestion | ✅ `src/knowledge/ingest/`, [AWS reference](docs/architecture/aws-reference.md), [architecture v2](docs/architecture/architecture-v2.md) |
 | 8 | Vector store and patient history | ✅ Chroma store, per-patient history with access control |
 | 9 | Retrieval-grounded reasoning: Prototype 2 | ✅ `--mode p2`, cited background; [v0.2-prototype2](docs/releases/v0.2-prototype2.md) |
-| 10 | Evaluation and observability | ✅ tracing + run viewer, retrieval metrics, P1-vs-P2 ablations; ⏳ Gemini comparison |
+| 10 | Evaluation and observability | ✅ tracing + run viewer, retrieval metrics, P1-vs-P2 ablations, [Gemini comparison](eval/reports/prototype2.md) |
 | 11 | Hardening and documentation | ✅ Docker images, a README per folder, [demo script](scripts/demo.sh), licence, contributing guide, [changelog](CHANGELOG.md) |
 | 12 | **Final presentation** | ⏳ [deck outline](docs/presentations/final-deck-outline.md) and [Q&A rehearsal](docs/presentations/qa-rehearsal-p2.md) ready; slides: [docs/presentations/](docs/presentations/) |
 

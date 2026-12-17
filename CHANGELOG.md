@@ -4,19 +4,22 @@ All notable changes to this project. The format follows [Keep a Changelog](https
 
 ## [Unreleased]: planned as v1.0
 
-To be tagged after the Gemini part of the Prototype 2 evaluation and the final presentation.
+To be tagged after the final presentation. The Gemini part of the Prototype 2 evaluation is done.
 
 ### Added
 - **Prototype 2 evaluation** ([eval/reports/prototype2.md](eval/reports/prototype2.md)):
   - a retrieval test set of 31 questions written before any run ([eval/kb/](eval/kb/)), with recall@k, MRR, a rejected-week check and an isolation check (`python -m agent_eval retrieval`);
   - a resumable P1-vs-P2 comparison with ablations (`k` = 2/3/5/10, no history; `python -m agent_eval compare --part A|B|repeats`, `--render`);
   - SVG charts in `eval/reports/figures/`.
+  - Gemini P1-vs-P2 comparison on 5 paired patients plus 3 runs per mode on SYN-0009 (14 real-model runs): identical detection, P2 first drafts 0 of 5 with a guardrail issue (P1 1 of 5), 22 Gemini citations 100% resolved and relevant, prompt tokens +28%.
 - **Demo:** `scripts/demo.sh` runs P1 and P2 on one patient-week, prints the cited background and the retrieval audit, opens the trace viewer, and checks that the flags are identical. Runs offline. Tested by `tests/test_demo_script.py`.
 - **Presentation material:** final deck outline (15 slides, 20 min) and a Prototype 2 Q&A rehearsal in [docs/presentations/](docs/presentations/).
 - **Portfolio files:** MIT [LICENSE](LICENSE), [CITATION.cff](CITATION.cff), [CONTRIBUTING.md](CONTRIBUTING.md), this changelog, an architecture overview image and run screenshots in [docs/assets/](docs/assets/).
 - `RunContext.retrieval_k` and `use_history` (used by the ablations); `search_guidelines` accepts `k` up to 10.
 
 ### Fixed
+- LLM wrapper: a dropped, refused or timed-out connection (e.g. after the laptop slept mid-request) is now retried with backoff instead of switching the run to the template narrative. It doesn't put the model in cooldown or trigger a model fallback (ADR 0011 amendment).
+- Demo script: works without `pip install -e .` (sets `PYTHONPATH`) and shows the setup log when a step fails.
 - Guardrail: an uncited sentence that followed a cited one in the same line was treated as cited. Sentences are now split after a citation, with a regression test.
 
 ## [v0.2-prototype2] - 2026-12-14
