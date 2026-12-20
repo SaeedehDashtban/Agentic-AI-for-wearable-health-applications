@@ -1,7 +1,11 @@
 """Fingerprints of Prototype-1 reports, so P2 work can prove P1 is unchanged (``--mode p1``).
 
 ``data/p1_fingerprints.json`` was recorded on 2026-12-14 from the code at release v0.1-prototype1
-+ knowledge ingestion (before any P2 graph change). Regenerate ONLY for a deliberate P1 change:
++ knowledge ingestion (before any P2 graph change). Re-recorded on 2026-12-20 for v1.0, when the
+report's ``provenance.agent_version`` became 1.0.0 and was excluded from the fingerprint (a release
+label, not report content). Before re-recording it was checked that the old method still matched
+the 2026-12-14 hashes, and that the new method gives the same hashes for 0.1.0 and 1.0.0.
+Regenerate ONLY for a deliberate P1 change:
     python tests/agent/p1_fingerprint.py --write
 """
 
@@ -22,6 +26,7 @@ PATIENTS = [f"SYN-{i:04d}" for i in range(1, 11)]
 def normalized(report: dict) -> str:
     r = json.loads(json.dumps(report, default=str))
     r.pop("generated_at_utc", None)                      # wall clock
+    r.get("provenance", {}).pop("agent_version", None)  # release label, not report content
     return json.dumps(r, sort_keys=True)
 
 

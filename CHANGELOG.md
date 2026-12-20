@@ -2,9 +2,14 @@
 
 All notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are git tags. Detailed release notes are in [docs/releases/](docs/releases/).
 
-## [Unreleased]: planned as v1.0
+## [Unreleased]
 
-To be tagged after the final presentation. The Gemini part of the Prototype 2 evaluation is done.
+## [v1.0] - 2026-12-20
+
+Final release of the 12-week project. [Release notes](docs/releases/v1.0.md).
+
+### Changed
+- Version 1.0.0 in `pyproject.toml`, `CITATION.cff` and every report's `provenance.agent_version`. The P1 report fingerprints now ignore that version label (like the report timestamp) and were re-recorded, after checking that P1 output itself is unchanged.
 
 ### Added
 - **Prototype 2 evaluation** ([eval/reports/prototype2.md](eval/reports/prototype2.md)):
@@ -79,6 +84,7 @@ Prototype 1, the week-6 milestone. [Release notes](docs/releases/v0.1-prototype1
   - stress cohort: F1 0.71;
   - 0 decoy false positives.
 
-[Unreleased]: https://github.com/SaeedehDashtban/Agentic-AI-for-wearable-health-applications/compare/v0.2-prototype2...HEAD
+[Unreleased]: https://github.com/SaeedehDashtban/Agentic-AI-for-wearable-health-applications/compare/v1.0...HEAD
+[v1.0]: https://github.com/SaeedehDashtban/Agentic-AI-for-wearable-health-applications/compare/v0.2-prototype2...v1.0
 [v0.2-prototype2]: https://github.com/SaeedehDashtban/Agentic-AI-for-wearable-health-applications/compare/v0.1-prototype1...v0.2-prototype2
 [v0.1-prototype1]: https://github.com/SaeedehDashtban/Agentic-AI-for-wearable-health-applications/releases/tag/v0.1-prototype1

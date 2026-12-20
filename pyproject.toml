@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agentic-health"
-version = "0.1.0"
+version = "1.0.0"
 description = "Agentic AI for wearable health applications (synthetic data only, not a medical device)"
 requires-python = ">=3.11"
 

@@ -17,7 +17,7 @@ from agent.state import ALL_DOMAINS, AgentState
 SCHEMA_PATH = Path(__file__).resolve().parents[1] / "schemas" / "weekly-report.schema.json"
 DISCLAIMER = ("Synthetic data. Draft for clinician review; "
               "not a diagnosis or treatment recommendation.")
-AGENT_VERSION = "0.1.0"
+AGENT_VERSION = "1.0.0"
 DATA_CONTRACT = "sandbox v0"
 DOMAIN_OF = {
     "HIGH_HR_AT_REST": "heart_rate", "LOW_HR_EPISODE": "heart_rate",
