@@ -197,7 +197,7 @@ python -m agent.run --patient P009 --week 2026-W10 --llm off --mode p2 --local d
 
 ## Roadmap
 
-All 12 weeks of the project plan. ✅ done · ⏳ in progress.
+The project plan, week by week. ✅ done · ⏳ in progress.
 
 | Week | Focus | Output |
 |------|-------|--------|
@@ -212,7 +212,6 @@ All 12 weeks of the project plan. ✅ done · ⏳ in progress.
 | 9 | Retrieval-grounded reasoning: Prototype 2 | ✅ `--mode p2`, cited background; [v0.2-prototype2](docs/releases/v0.2-prototype2.md) |
 | 10 | Evaluation and observability | ✅ tracing + run viewer, retrieval metrics, P1-vs-P2 ablations, [Gemini comparison](eval/reports/prototype2.md) |
 | 11 | Hardening and documentation | ✅ Docker images, a README per folder, [demo script](scripts/demo.sh), licence, contributing guide, [changelog](CHANGELOG.md) |
-| 12 | **Final presentation** | ⏳ [deck outline](docs/presentations/final-deck-outline.md) and [Q&A rehearsal](docs/presentations/qa-rehearsal-p2.md) ready; slides: [docs/presentations/](docs/presentations/) |
 
 ## Project structure
 
