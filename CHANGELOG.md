@@ -18,7 +18,6 @@ Final release of the 12-week project. [Release notes](docs/releases/v1.0.md).
   - SVG charts in `eval/reports/figures/`.
   - Gemini P1-vs-P2 comparison on 5 paired patients plus 3 runs per mode on SYN-0009 (14 real-model runs): identical detection, P2 first drafts 0 of 5 with a guardrail issue (P1 1 of 5), 22 Gemini citations 100% resolved and relevant, prompt tokens +28%.
 - **Demo:** `scripts/demo.sh` runs P1 and P2 on one patient-week, prints the cited background and the retrieval audit, opens the trace viewer, and checks that the flags are identical. Runs offline. Tested by `tests/test_demo_script.py`.
-- **Final presentation:** slides (PowerPoint + PDF, 15 slides) in [docs/presentations/](docs/presentations/).
 - **Portfolio files:** MIT [LICENSE](LICENSE), [CITATION.cff](CITATION.cff), [CONTRIBUTING.md](CONTRIBUTING.md), this changelog, an architecture overview image and run screenshots in [docs/assets/](docs/assets/).
 - `RunContext.retrieval_k` and `use_history` (used by the ablations); `search_guidelines` accepts `k` up to 10.
 

@@ -377,7 +377,7 @@ flowchart LR
 - **Commit:** `feat(demo): one-command demo script and 5-minute demo walkthrough`
 - **Scope:**
   - `scripts/demo.sh`: `docker compose up -d`, then run SYN-0009 (Gemini if a key is set, else LLM off), print `report.md`, submit a review, print the final status;
-  - `docs/presentations/midterm-demo.md`: the talk track (problem → graph → live run → guardrail catching an error (scripted TS-09) → eval numbers → limitations F1/F2/F5 → questions).
+  - a talk track (problem → graph → live run → guardrail catching an error (scripted TS-09) → eval numbers → limitations F1/F2/F5 → questions).
 - **Acceptance criteria:** works from a fresh clone with only Docker + `.venv` + `.env` in < 5 min; works fully offline with the LLM off (a backup if Wi-Fi or Gemini fails during the presentation).
 - **Verify:** `./scripts/demo.sh` (and `LLM=off ./scripts/demo.sh`)
 

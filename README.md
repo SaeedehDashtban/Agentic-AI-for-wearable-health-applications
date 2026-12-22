@@ -224,7 +224,7 @@ data/kb_sources/  knowledge-base sources per collection (MANIFEST.toml + LOCK.js
 eval/             retrieval test set, evaluation reports and figures
 scripts/demo.sh   offline end-to-end demo
 tutorials/        course-concept reimplementations (M1, M2) + AWS pattern tutorials
-docs/             architecture/, decisions/ (ADRs), literature/, presentations/, releases/, reviews/, assets/
+docs/             architecture/, decisions/ (ADRs), literature/, releases/, reviews/, assets/
 tests/            pytest suite, offline (pytest -m integration needs the Docker services)
 ```
 
